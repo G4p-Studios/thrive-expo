@@ -1,6 +1,8 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
+  AccessibilityInfo,
+  findNodeHandle,
   View,
   Text,
   StyleSheet,
@@ -29,7 +31,17 @@ export default function ConnectMastodonScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [errorModalVisible, setErrorModalVisible] = useState(false);
+  const errorTitleRef = useRef<Text>(null);
   const colorScheme = useColorScheme();
+
+  // Move screen reader focus into the error dialog when it opens, so
+  // TalkBack/VoiceOver users hear the error instead of staying on the button.
+  const focusErrorTitle = () => {
+    setTimeout(() => {
+      const node = findNodeHandle(errorTitleRef.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }, 100);
+  };
 
   const isDark = colorScheme === 'dark';
   const bgColor = isDark ? colors.dark.background : colors.light.background;
@@ -255,8 +267,8 @@ export default function ConnectMastodonScreen() {
             autoCorrect={false}
             keyboardType="url"
             editable={!loading}
-            accessibilityLabel="Mastodon instance URL input"
-            accessibilityHint="Enter the URL of your Mastodon instance, for example mastodon.social"
+            accessibilityLabel="Instance URL"
+            accessibilityHint="For example, mastodon.social"
           />
 
           <Text style={[styles.hint, { color: isDark ? '#8e8e93' : '#666' }]}>
@@ -270,9 +282,10 @@ export default function ConnectMastodonScreen() {
             ]}
             onPress={handleConnect}
             disabled={loading}
-            accessibilityLabel="Connect to Mastodon"
-            accessibilityHint="Tap to connect to your Mastodon instance"
-            accessibilityState={{ disabled: loading }}
+            accessibilityRole="button"
+            accessibilityLabel="Connect"
+            accessibilityHint="Opens your instance's sign-in page"
+            accessibilityState={{ disabled: loading, busy: loading }}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -302,9 +315,13 @@ export default function ConnectMastodonScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => setErrorModalVisible(false)}
+        onShow={focusErrorTitle}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: bgColor }]}>
+          <View
+            style={[styles.modalContent, { backgroundColor: bgColor }]}
+            accessibilityViewIsModal
+          >
             <IconSymbol
               ios_icon_name="exclamationmark.triangle"
               android_material_icon_name="error"
@@ -312,13 +329,22 @@ export default function ConnectMastodonScreen() {
               color="#ff3b30"
               style={{ marginBottom: 16 }}
             />
-            <Text style={[styles.modalTitle, { color: textColor }]}>Error</Text>
+            <Text
+              ref={errorTitleRef}
+              style={[styles.modalTitle, { color: textColor }]}
+              accessibilityRole="header"
+            >
+              Error
+            </Text>
             <Text style={[styles.modalMessage, { color: textColor }]}>
               {errorMessage}
             </Text>
             <TouchableOpacity
               style={styles.modalButton}
               onPress={() => setErrorModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="OK"
+              accessibilityHint="Closes this message"
             >
               <Text style={styles.modalButtonText}>OK</Text>
             </TouchableOpacity>
