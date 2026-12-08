@@ -42,8 +42,8 @@ const CATEGORIES: { key: CategoryKey; label: string; hint: string }[] = [
   },
   {
     key: 'forPrivateMentions',
-    label: 'Unsolicited private mentions',
-    hint: 'Private mentions from people you do not follow, and who are not replying to you',
+    label: 'Unsolicited messages',
+    hint: 'Messages from people you do not follow, and who are not replying to you',
   },
   {
     key: 'forLimitedAccounts',

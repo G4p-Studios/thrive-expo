@@ -25,7 +25,7 @@ import {
 import type { FilterAction, FilterContext } from '@/types/mastodon';
 
 const CONTEXTS: { value: FilterContext; label: string; hint: string }[] = [
-  { value: 'home', label: 'Home and lists', hint: 'Your main timeline' },
+  { value: 'home', label: 'Home and custom feeds', hint: 'Your main timeline' },
   { value: 'notifications', label: 'Notifications', hint: 'Mentions, boosts and likes' },
   { value: 'public', label: 'Public timelines', hint: 'Local and federated' },
   { value: 'thread', label: 'Conversations', hint: 'Replies under a post' },

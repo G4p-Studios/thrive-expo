@@ -220,8 +220,8 @@ export default function ProfileScreen() {
             onPress={handleBookmarks}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Bookmarks"
-            accessibilityHint="Double tap to view your bookmarked posts"
+            accessibilityLabel="Saved Posts"
+            accessibilityHint="Double tap to view your saved posts"
           >
             <IconSymbol
               ios_icon_name="bookmark.fill"
@@ -231,7 +231,7 @@ export default function ProfileScreen() {
               style={{ marginRight: 16 }}
             />
             <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Bookmarks
+              Saved Posts
             </Text>
             <IconSymbol
               ios_icon_name="chevron.right"
@@ -246,8 +246,8 @@ export default function ProfileScreen() {
             onPress={handleLists}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Lists"
-            accessibilityHint="Double tap to manage your lists"
+            accessibilityLabel="Custom Feeds"
+            accessibilityHint="Double tap to manage your custom feeds"
           >
             <IconSymbol
               ios_icon_name="list.bullet"
@@ -257,7 +257,7 @@ export default function ProfileScreen() {
               style={{ marginRight: 16 }}
             />
             <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Lists
+              Custom Feeds
             </Text>
             <IconSymbol
               ios_icon_name="chevron.right"

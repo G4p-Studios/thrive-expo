@@ -545,8 +545,8 @@ export default function ExploreScreen() {
             onPress={() => router.push('/trends' as any)}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Trending"
-            accessibilityHint="Double tap to see trending hashtags, posts and links"
+            accessibilityLabel="Explore"
+            accessibilityHint="Double tap to see popular hashtags, posts and links"
           >
             <IconSymbol
               ios_icon_name="chart.line.uptrend.xyaxis"
@@ -555,7 +555,7 @@ export default function ExploreScreen() {
               color={theme.primary}
               accessible={false}
             />
-            <Text style={[styles.discoverChipText, { color: theme.text }]}>Trending</Text>
+            <Text style={[styles.discoverChipText, { color: theme.text }]}>Explore</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.discoverChip, { borderColor: theme.border }]}

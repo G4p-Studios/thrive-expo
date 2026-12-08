@@ -354,7 +354,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     const states: string[] = [];
     if (favourited) states.push('liked');
     if (reblogged) states.push('boosted');
-    if (bookmarked) states.push('bookmarked');
+    if (bookmarked) states.push('saved');
     if (states.length > 0) parts.push(`You have ${states.join(', ')} this post`);
 
     return joinSpokenParts(parts);
@@ -374,7 +374,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
       actions.push({ name: 'quote', label: 'Quote' });
     }
     if (onBookmark) {
-      actions.push({ name: 'bookmark', label: bookmarked ? 'Remove bookmark' : 'Bookmark' });
+      actions.push({ name: 'bookmark', label: bookmarked ? 'Remove saved post' : 'Save post' });
     }
     // The reveal control is a nested button, which the card's own
     // accessible={true} would otherwise swallow — expose it as an action.
@@ -434,7 +434,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
         break;
       case 'bookmark':
         handleBookmark();
-        AccessibilityInfo.announceForAccessibility(bookmarked ? 'Bookmark removed' : 'Bookmarked');
+        AccessibilityInfo.announceForAccessibility(bookmarked ? 'Saved post removed' : 'Saved');
         break;
       case 'reveal':
         toggleReveal();

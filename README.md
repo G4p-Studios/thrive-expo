@@ -8,16 +8,16 @@ A fully accessible Mastodon client built with React Native and Expo. No backend 
 - **Connect to any instance**: Enter your instance URL and authenticate via OAuth
 - **Home Timeline**: View posts from accounts you follow with pull-to-refresh
 - **Explore**: Browse public timelines and search for accounts, posts, and hashtags
-- **Notifications**: View mentions, boosts, favorites, and follows
-- **Bookmarks**: Save posts for later
-- **Lists**: Organize accounts into custom lists
+- **Notifications**: View mentions, boosts, likes, and follows
+- **Saved posts**: Save posts for later
+- **Custom Feeds**: Organize accounts into custom feeds
 
 ### Post Interactions
 - Create new posts (up to 500 characters)
 - Reply to posts
 - Boost (reblog) posts
-- Favorite (like) posts
-- Bookmark posts
+- Like posts
+- Save posts
 - View media attachments
 
 ### Account Management
@@ -79,7 +79,7 @@ Thrive connects directly to Mastodon instances - no intermediary backend require
 thrive/
 ├── app/                 # Expo Router screens
 │   ├── (tabs)/          # Tab navigation (Home, Explore, Notifications, Profile)
-│   └── ...              # Other screens (Bookmarks, Lists, Settings)
+│   └── ...              # Other screens (Saved Posts, Custom Feeds, Settings)
 ├── lib/mastodon/        # Mastodon API client
 │   ├── oauth.ts         # OAuth flow
 │   ├── client.ts        # HTTP client

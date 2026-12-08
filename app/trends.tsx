@@ -41,7 +41,7 @@ function tagSummary(tag: MastodonTag): string {
   const uses = tag.history.reduce((sum, day) => sum + (parseInt(day.uses, 10) || 0), 0);
   const people = tag.history.reduce((sum, day) => sum + (parseInt(day.accounts, 10) || 0), 0);
 
-  if (uses === 0) return 'Trending now';
+  if (uses === 0) return 'Popular now';
   if (people === 0) return `${uses} ${uses === 1 ? 'post' : 'posts'}`;
   return `${uses} ${uses === 1 ? 'post' : 'posts'} from ${people} ${people === 1 ? 'person' : 'people'}`;
 }
@@ -170,14 +170,14 @@ export default function TrendsScreen() {
   const emptyFor = (what: string) => (
     <View style={styles.empty}>
       <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-        No trending {what} right now.
+        No {what} to explore right now.
       </Text>
     </View>
   );
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <Stack.Screen options={{ title: 'Trending', headerShown: true, headerBackTitle: 'Back' }} />
+      <Stack.Screen options={{ title: 'Explore', headerShown: true, headerBackTitle: 'Back' }} />
 
       <View style={[styles.tabs, { borderBottomColor: theme.border }]}>
         {SECTIONS.map(option => {

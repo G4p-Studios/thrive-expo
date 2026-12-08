@@ -143,8 +143,8 @@ export default function ListsScreen() {
           onPress={() => handleDeleteConfirm(item.id)}
           accessible={true}
           accessibilityRole="button"
-          accessibilityLabel={`Delete list: ${listTitle}`}
-          accessibilityHint="Double tap to delete this list"
+          accessibilityLabel={`Delete custom feed: ${listTitle}`}
+          accessibilityHint="Double tap to delete this custom feed"
         >
           <IconSymbol
             ios_icon_name="trash"
@@ -162,7 +162,7 @@ export default function ListsScreen() {
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Stack.Screen
           options={{
-            title: 'Lists',
+            title: 'Custom Feeds',
             headerShown: true,
             headerBackTitle: 'Back',
           }}
@@ -178,7 +178,7 @@ export default function ListsScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen
         options={{
-          title: 'Lists',
+          title: 'Custom Feeds',
           headerShown: true,
           headerBackTitle: 'Back',
         }}
@@ -209,7 +209,7 @@ export default function ListsScreen() {
               style={{ marginBottom: 16 }}
             />
             <Text style={[styles.emptyText, { color: theme.text }]}>
-              No lists yet. Create a list to organize accounts you follow!
+              No custom feeds yet. Create a custom feed to organize accounts you follow!
             </Text>
           </View>
         }
@@ -222,8 +222,8 @@ export default function ListsScreen() {
         onPress={() => setCreateModalVisible(true)}
         accessible={true}
         accessibilityRole="button"
-        accessibilityLabel="Create new list"
-        accessibilityHint="Double tap to create a new list"
+        accessibilityLabel="Create new custom feed"
+        accessibilityHint="Double tap to create a new custom feed"
       >
         <IconSymbol
           ios_icon_name="plus"
@@ -243,18 +243,18 @@ export default function ListsScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Create New List
+              Create New Custom Feed
             </Text>
             <TextInput
               style={[styles.input, { backgroundColor: theme.background, color: theme.text, borderColor: theme.border }]}
-              placeholder="List name"
+              placeholder="Custom feed name"
               placeholderTextColor={theme.textSecondary}
               value={newListTitle}
               onChangeText={setNewListTitle}
               autoFocus
               accessible={true}
-              accessibilityLabel="List name input"
-              accessibilityHint="Enter a name for your new list"
+              accessibilityLabel="Custom feed name input"
+              accessibilityHint="Enter a name for your new custom feed"
             />
             <View style={styles.modalButtons}>
               <TouchableOpacity
@@ -277,8 +277,8 @@ export default function ListsScreen() {
                 onPress={handleCreateList}
                 accessible={true}
                 accessibilityRole="button"
-                accessibilityLabel="Create list"
-                accessibilityHint="Double tap to create the list"
+                accessibilityLabel="Create custom feed"
+                accessibilityHint="Double tap to create the custom feed"
               >
                 <Text style={styles.modalButtonTextConfirm}>Create</Text>
               </TouchableOpacity>
@@ -304,10 +304,10 @@ export default function ListsScreen() {
               style={{ marginBottom: 16 }}
             />
             <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Delete List?
+              Delete Custom Feed?
             </Text>
             <Text style={[styles.modalMessage, { color: theme.text }]}>
-              Are you sure you want to delete this list? This action cannot be undone.
+              Are you sure you want to delete this custom feed? This action cannot be undone.
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity

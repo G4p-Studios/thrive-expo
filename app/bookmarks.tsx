@@ -220,7 +220,7 @@ export default function BookmarksScreen() {
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Stack.Screen
           options={{
-            title: 'Bookmarks',
+            title: 'Saved Posts',
             headerShown: true,
             headerBackTitle: 'Back',
           }}
@@ -236,7 +236,7 @@ export default function BookmarksScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen
         options={{
-          title: 'Bookmarks',
+          title: 'Saved Posts',
           headerShown: true,
           headerBackTitle: 'Back',
         }}
@@ -276,7 +276,7 @@ export default function BookmarksScreen() {
               style={{ marginBottom: 16 }}
             />
             <Text style={[styles.emptyText, { color: theme.text }]}>
-              No bookmarks yet. Bookmark posts to save them for later!
+              No saved posts yet. Save posts to keep them for later!
             </Text>
           </View>
         }
