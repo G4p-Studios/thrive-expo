@@ -12,6 +12,9 @@ import {
   Linking,
   AccessibilityInfo,
   ActivityIndicator,
+  LayoutChangeEvent,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
@@ -418,6 +421,11 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     }
 
     switch (action) {
+      // Sent by VoiceOver's double-tap to the iOS focus area (see below),
+      // which doesn't take touches itself.
+      case 'activate':
+        handlePress();
+        break;
       case 'reply':
         handleReply();
         break;
@@ -449,7 +457,31 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
         handleShare();
         break;
     }
-  }, [handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
+  }, [handlePress, handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
+
+  // VoiceOver can't move past an element taller than the visible screen: on a
+  // long post the next swipe leaves the list for the tab bar. So on iOS the
+  // post's VoiceOver element is an overlay covering at most the top 40% of
+  // the screen's height. It still reads the whole post and takes the same
+  // actions, but VoiceOver can always fit it on screen and scroll on to the
+  // next post. Short posts are covered completely, as before.
+  const splitFocus = Platform.OS === 'ios';
+  const { height: windowHeight } = useWindowDimensions();
+  const [cardHeight, setCardHeight] = useState(0);
+  const handleCardLayout = useCallback((event: LayoutChangeEvent) => {
+    setCardHeight(event.nativeEvent.layout.height);
+  }, []);
+  const focusAreaHeight = Math.min(cardHeight, Math.round(windowHeight * 0.4));
+
+  const cardAccessibilityProps = {
+    accessible: true,
+    accessibilityRole: 'button' as const,
+    accessibilityLabel,
+    accessibilityActions: splitFocus
+      ? [{ name: 'activate' }, ...accessibilityActions]
+      : accessibilityActions,
+    onAccessibilityAction,
+  };
 
   //  means exactly that: the server still sent the post (outside home
   // and notifications it does not drop them), so the client removes it.
@@ -460,13 +492,13 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
       onPress={handlePress}
       activeOpacity={0.7}
       style={[styles.container, { backgroundColor: theme.card, borderColor: theme.border }]}
-      accessible={true}
-      accessibilityRole="button"
-      importantForAccessibility="yes"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityActions={accessibilityActions}
-      onAccessibilityAction={onAccessibilityAction}
+      {...(splitFocus
+        ? { accessible: false, onLayout: handleCardLayout }
+        : { ...cardAccessibilityProps, importantForAccessibility: 'yes' as const })}
     >
+      {/* On iOS the overlay below speaks for the whole card, so the content
+          itself is hidden from VoiceOver. */}
+      <View accessibilityElementsHidden={splitFocus}>
       {/* Boost Indicator */}
       {isBoost && (
         <View
@@ -887,6 +919,15 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
           />
         </TouchableOpacity>
       </View>
+      </View>
+
+      {splitFocus && (
+        <View
+          pointerEvents="none"
+          style={[styles.focusArea, { height: focusAreaHeight }]}
+          {...cardAccessibilityProps}
+        />
+      )}
 
       {/* Mounted only while open. A Modal per row would otherwise cost a
           component for every post in the list to show one sheet. */}
@@ -1077,6 +1118,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 8,
     borderWidth: 1,
+  },
+  focusArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   boostIndicator: {
     flexDirection: 'row',
