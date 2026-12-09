@@ -461,8 +461,10 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
 
   // VoiceOver can't move past an element taller than the visible screen: on a
   // long post the next swipe leaves the list for the tab bar. So on iOS the
-  // post's VoiceOver element is an overlay covering at most the top 40% of
-  // the screen's height. It still reads the whole post and takes the same
+  // post's VoiceOver element is an overlay covering at most the top 60% of
+  // the screen's height. That stays clear of the header and tab bar, which
+  // take up about a quarter of the screen, while keeping the stretch that
+  // touch exploration finds empty on a long post as short as possible. It still reads the whole post and takes the same
   // actions, but VoiceOver can always fit it on screen and scroll on to the
   // next post. Short posts are covered completely, as before.
   const splitFocus = Platform.OS === 'ios';
@@ -471,7 +473,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
   const handleCardLayout = useCallback((event: LayoutChangeEvent) => {
     setCardHeight(event.nativeEvent.layout.height);
   }, []);
-  const focusAreaHeight = Math.min(cardHeight, Math.round(windowHeight * 0.4));
+  const focusAreaHeight = Math.min(cardHeight, Math.round(windowHeight * 0.6));
 
   const cardAccessibilityProps = {
     accessible: true,
