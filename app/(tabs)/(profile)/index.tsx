@@ -8,31 +8,24 @@ import {
   ScrollView,
   TouchableOpacity,
   useColorScheme,
-  Image,
-  ImageSourcePropType,
   ActivityIndicator,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
 import ConfirmModal from '@/components/ConfirmModal';
+import FormList from '@/components/FormList';
 import { closePlayer } from '@/lib/media/player';
 import { IconSymbol } from '@/components/IconSymbol';
 import { MastodonAccount } from '@/types/mastodon';
 import { verifyCredentials, signOut, getAccountCache, getInstanceUrl } from '@/lib/mastodon';
 import { stopNotificationDelivery } from '@/lib/notifications';
 
-function resolveImageSource(source: string | number | ImageSourcePropType | undefined): ImageSourcePropType {
-  if (!source) return { uri: '' };
-  if (typeof source === 'string') return { uri: source };
-  return source as ImageSourcePropType;
-}
-
 const MENU = [
-  { path: '/bookmarks', label: 'Saved Posts', hint: 'Double tap to view your saved posts', ios: 'bookmark.fill', android: 'bookmark' },
-  { path: '/liked', label: 'Liked Posts', hint: 'Double tap to view posts you have liked', ios: 'heart.fill', android: 'favorite' },
-  { path: '/scheduled', label: 'Scheduled Posts', hint: 'Double tap to view posts waiting to go out', ios: 'clock.fill', android: 'schedule' },
-  { path: '/lists', label: 'Custom Feeds', hint: 'Double tap to manage your custom feeds', ios: 'list.bullet', android: 'list' },
-  { path: '/collections', label: 'Collections', hint: 'Double tap to see collections you have made or are in', ios: 'person.2.fill', android: 'people' },
-  { path: '/settings', label: 'Settings', hint: 'Double tap to open settings', ios: 'gear', android: 'settings' },
+  { path: '/bookmarks', label: 'Saved Posts', ios: 'bookmark.fill', android: 'bookmark' },
+  { path: '/liked', label: 'Liked Posts', ios: 'heart.fill', android: 'favorite' },
+  { path: '/scheduled', label: 'Scheduled Posts', ios: 'clock.fill', android: 'schedule' },
+  { path: '/lists', label: 'Custom Feeds', ios: 'list.bullet', android: 'list' },
+  { path: '/collections', label: 'Collections', ios: 'person.2.fill', android: 'people' },
+  { path: '/settings', label: 'Settings', ios: 'gear', android: 'settings' },
 ] as const;
 
 export default function ProfileScreen() {
@@ -179,90 +172,50 @@ export default function ProfileScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Tappable Profile Area */}
-        <TouchableOpacity 
-          style={[styles.profileCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-          onPress={handleViewProfile}
-          accessible={true}
-          accessibilityRole="button"
-          accessibilityLabel={`View full profile. ${displayNameText}, ${usernameText}, ${instanceText}`}
-          accessibilityHint="Double tap to view your complete profile"
-        >
-          <Image
-            source={resolveImageSource(account.avatar)}
-            style={styles.avatar}
-          />
-          <View style={styles.profileInfo}>
-            <Text style={[styles.displayName, { color: theme.text }]}>
-              {displayNameText}
-            </Text>
-            <Text style={[styles.username, { color: theme.textSecondary }]}>
-              {usernameText}
-            </Text>
-            <Text style={[styles.instance, { color: theme.textSecondary }]}>
-              {instanceText}
-            </Text>
-          </View>
-          <IconSymbol
-            ios_icon_name="chevron.right"
-            android_material_icon_name="arrow-forward"
-            size={24}
-            color={theme.textSecondary}
-          />
-        </TouchableOpacity>
-
-        {/* Menu Options */}
-        <View style={styles.menuSection}>
-          {MENU.map(item => (
-            <TouchableOpacity
-              key={item.path}
-              style={[styles.menuItem, { borderBottomColor: theme.border }]}
-              onPress={() => router.push(item.path as any)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel={item.label}
-              accessibilityHint={item.hint}
-            >
-              <IconSymbol
-                ios_icon_name={item.ios}
-                android_material_icon_name={item.android}
-                size={24}
-                color={theme.primary}
-                style={{ marginRight: 16 }}
-              />
-              <Text style={[styles.menuItemText, { color: theme.text }]}>{item.label}</Text>
-              <IconSymbol
-                ios_icon_name="chevron.right"
-                android_material_icon_name="arrow-forward"
-                size={20}
-                color={theme.textSecondary}
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Sign out */}
-        <View style={styles.section}>
-          <TouchableOpacity
-            style={[styles.signOutButton, { borderColor: theme.border }]}
-            onPress={handleSignOutConfirm}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            accessibilityHint="Double tap to sign out of your Mastodon account"
-          >
-            <IconSymbol
-              ios_icon_name="link.badge.minus"
-              android_material_icon_name="link-off"
-              size={20}
-              color={theme.error}
-              style={{ marginRight: 8 }}
-            />
-            <Text style={[styles.signOutButtonText, { color: theme.error }]}>Sign out</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
+      <FormList
+        sections={[
+          {
+            key: 'profile',
+            rows: [
+              {
+                type: 'link',
+                key: 'profile',
+                label: displayNameText,
+                hint: [usernameText, instanceText].filter(Boolean).join(' on '),
+                avatar: account.avatar || undefined,
+                ios: 'person.crop.circle.fill',
+                android: 'account-circle',
+                onPress: handleViewProfile,
+              },
+            ],
+          },
+          {
+            key: 'menu',
+            rows: MENU.map(item => ({
+              type: 'link' as const,
+              key: item.path,
+              label: item.label,
+              ios: item.ios,
+              android: item.android,
+              onPress: () => router.push(item.path as any),
+            })),
+          },
+          {
+            key: 'sign-out',
+            rows: [
+              {
+                type: 'button',
+                key: 'sign-out',
+                label: 'Sign out',
+                ios: 'rectangle.portrait.and.arrow.right',
+                android: 'logout',
+                destructive: true,
+                onPress: handleSignOutConfirm,
+              },
+            ],
+          },
+        ]}
+      />
 
       {/* Sign out confirmation */}
       <ConfirmModal
@@ -291,55 +244,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
   },
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 24,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginRight: 16,
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  displayName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  username: {
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  instance: {
-    fontSize: 12,
-  },
   profileSection: {
     alignItems: 'center',
     marginBottom: 32,
-  },
-  menuSection: {
-    marginBottom: 24,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-  },
-  menuItemText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  section: {
-    marginBottom: 24,
   },
   emptyText: {
     fontSize: 16,
@@ -356,18 +263,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  signOutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  signOutButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

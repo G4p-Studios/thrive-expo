@@ -4,16 +4,16 @@ import {
   Text,
   StyleSheet,
   Modal,
-  TextInput,
   TouchableOpacity,
   useColorScheme,
   Platform,
   ActivityIndicator,
-  ScrollView,
   StatusBar,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
+import FormList from '@/components/FormList';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
@@ -160,6 +160,7 @@ export default function ReportModal({ visible, onClose, account, post, collectio
     >
       <KeyboardSafeView
         androidBehavior="height"
+        iosHandlesItself
         style={[
           styles.container,
           {
@@ -245,193 +246,98 @@ export default function ReportModal({ visible, onClose, account, post, collectio
             </TouchableOpacity>
           </View>
         ) : (
-          <ScrollView
-            style={styles.content}
-            contentContainerStyle={styles.contentInner}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Text style={[styles.target, { color: theme.textSecondary }]}>
-              {post
-                ? `Reporting a post by @${account.acct}`
-                : `Reporting @${account.acct}`}
-            </Text>
-
-            <Text style={[styles.sectionTitle, { color: theme.text }]} accessibilityRole="header">
-              What is wrong with it?
-            </Text>
-
-            {CATEGORIES.map(option => {
-              const selected = category === option.value;
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[styles.optionRow, { borderColor: selected ? theme.primary : theme.border }]}
-                  onPress={() => setCategory(option.value)}
-                  accessible={true}
-                  accessibilityRole="radio"
-                  accessibilityLabel={option.label}
-                  accessibilityHint={option.hint}
-                  accessibilityState={{ selected }}
-                >
-                  <IconSymbol
-                    ios_icon_name={selected ? 'largecircle.fill.circle' : 'circle'}
-                    android_material_icon_name={
-                      selected ? 'radio-button-checked' : 'radio-button-unchecked'
-                    }
-                    size={22}
-                    color={selected ? theme.primary : theme.textSecondary}
-                    accessible={false}
-                  />
-                  <View style={styles.optionText}>
-                    <Text style={[styles.optionLabel, { color: theme.text }]} accessible={false}>
-                      {option.label}
-                    </Text>
-                    <Text
-                      style={[styles.optionHint, { color: theme.textSecondary }]}
-                      accessible={false}
-                    >
-                      {option.hint}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-
-            {category === 'violation' && (
-              <View style={styles.rulesSection}>
-                <Text
-                  style={[styles.sectionTitle, { color: theme.text }]}
-                  accessibilityRole="header"
-                >
-                  Which rules does it break?
-                </Text>
-
-                {rules.length === 0 ? (
-                  <Text style={[styles.emptyRules, { color: theme.textSecondary }]}>
-                    This server has not published any rules, so the report will be sent without one.
-                  </Text>
-                ) : (
-                  rules.map(rule => {
-                    const checked = selectedRuleIds.includes(rule.id);
-                    return (
-                      <TouchableOpacity
-                        key={rule.id}
-                        style={[
-                          styles.optionRow,
-                          { borderColor: checked ? theme.primary : theme.border },
-                        ]}
-                        onPress={() => toggleRule(rule.id)}
-                        accessible={true}
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={rule.text}
-                        accessibilityHint={rule.hint}
-                        accessibilityState={{ checked }}
-                      >
-                        <IconSymbol
-                          ios_icon_name={checked ? 'checkmark.square.fill' : 'square'}
-                          android_material_icon_name={
-                            checked ? 'check-box' : 'check-box-outline-blank'
-                          }
-                          size={22}
-                          color={checked ? theme.primary : theme.textSecondary}
-                          accessible={false}
-                        />
-                        <View style={styles.optionText}>
-                          <Text style={[styles.optionLabel, { color: theme.text }]} accessible={false}>
-                            {rule.text}
-                          </Text>
-                          {rule.hint ? (
-                            <Text
-                              style={[styles.optionHint, { color: theme.textSecondary }]}
-                              accessible={false}
-                            >
-                              {rule.hint}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })
-                )}
-              </View>
-            )}
-
-            <Text style={[styles.sectionTitle, { color: theme.text }]} accessibilityRole="header">
-              Anything else we should know?
-            </Text>
-            <TextInput
-              style={[
-                styles.commentInput,
-                { color: theme.text, borderColor: theme.border, backgroundColor: theme.card },
-              ]}
-              placeholder="Optional. Add any context that would help the moderators."
-              placeholderTextColor={theme.textSecondary}
-              multiline
-              value={comment}
-              onChangeText={setComment}
-              accessible={true}
-              accessibilityLabel="Additional comments"
-              accessibilityHint="Optional context for the moderators"
-            />
-            <Text
-              style={[
-                styles.commentCount,
-                { color: commentTooLong ? theme.error : theme.textSecondary },
-              ]}
-              accessible={true}
-              accessibilityLabel={
-                commentTooLong
+          <FormList
+            sections={[
+              {
+                key: 'category',
+                title: post ? `What is wrong with this post by @${account.acct}?` : `What is wrong with @${account.acct}?`,
+                rows: [
+                  {
+                    type: 'options',
+                    key: 'category',
+                    label: 'What is wrong with it?',
+                    value: category,
+                    options: CATEGORIES,
+                    onChange: value => setCategory(value as ReportCategory),
+                  },
+                ],
+              },
+              ...(category === 'violation'
+                ? [
+                    {
+                      key: 'rules',
+                      title: 'Which rules does it break?',
+                      footer: needsRule
+                        ? 'Choose at least one rule, or pick a different reason.'
+                        : undefined,
+                      rows:
+                        rules.length === 0
+                          ? [
+                              {
+                                type: 'note' as const,
+                                key: 'none',
+                                label:
+                                  'This server has not published any rules, so the report will be sent without one.',
+                              },
+                            ]
+                          : rules.map(rule => ({
+                              type: 'switch' as const,
+                              key: rule.id,
+                              label: rule.text,
+                              hint: rule.hint,
+                              value: selectedRuleIds.includes(rule.id),
+                              onChange: () => toggleRule(rule.id),
+                            })),
+                    },
+                  ]
+                : []),
+              {
+                key: 'comment',
+                title: 'Anything else we should know?',
+                footer: commentTooLong
                   ? `${commentLength - REPORT_COMMENT_MAX_LENGTH} characters over the limit`
-                  : `${REPORT_COMMENT_MAX_LENGTH - commentLength} characters remaining`
-              }
-            >
-              {REPORT_COMMENT_MAX_LENGTH - commentLength}
-            </Text>
-
-            {remoteDomain && (
-              <TouchableOpacity
-                style={[styles.forwardRow, { borderColor: theme.border }]}
-                onPress={() => setForward(v => !v)}
-                accessible={true}
-                accessibilityRole="switch"
-                accessibilityLabel={`Also send to ${remoteDomain}`}
-                accessibilityHint={`This account is on ${remoteDomain}. Moderators here cannot suspend it, but its own server can.`}
-                accessibilityState={{ checked: forward }}
-              >
-                <IconSymbol
-                  ios_icon_name={forward ? 'checkmark.square.fill' : 'square'}
-                  android_material_icon_name={forward ? 'check-box' : 'check-box-outline-blank'}
-                  size={22}
-                  color={forward ? theme.primary : theme.textSecondary}
-                  accessible={false}
-                />
-                <View style={styles.optionText}>
-                  <Text style={[styles.optionLabel, { color: theme.text }]} accessible={false}>
-                    Also send to {remoteDomain}
-                  </Text>
-                  <Text
-                    style={[styles.optionHint, { color: theme.textSecondary }]}
-                    accessible={false}
-                  >
-                    This account is on another server. Moderators here can hide it, but only{' '}
-                    {remoteDomain} can suspend it.
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-
-            {needsRule && (
-              <Text style={[styles.hintText, { color: theme.textSecondary }]}>
-                Choose at least one rule, or pick a different category.
-              </Text>
-            )}
-
-            {error ? (
-              <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
-            ) : null}
-          </ScrollView>
+                  : `${REPORT_COMMENT_MAX_LENGTH - commentLength} characters remaining`,
+                rows: [
+                  {
+                    type: 'text',
+                    key: 'comment',
+                    label: 'Additional comments',
+                    placeholder: 'Optional. Add any context that would help the moderators.',
+                    multiline: true,
+                    value: comment,
+                    onChange: setComment,
+                  },
+                ],
+              },
+              ...(remoteDomain
+                ? [
+                    {
+                      key: 'forward',
+                      footer: `This account is on another server. Moderators here can hide it, but only ${remoteDomain} can suspend it.`,
+                      rows: [
+                        {
+                          type: 'switch' as const,
+                          key: 'forward',
+                          label: `Also send to ${remoteDomain}`,
+                          value: forward,
+                          onChange: setForward,
+                        },
+                      ],
+                    },
+                  ]
+                : []),
+            ]}
+          />
         )}
       </KeyboardSafeView>
+
+      <ConfirmModal
+        visible={!!error}
+        title="The report was not sent"
+        message={error}
+        confirmLabel="OK"
+        onConfirm={() => setError('')}
+      />
     </Modal>
   );
 }
@@ -467,80 +373,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
-  },
-  content: {
-    flex: 1,
-  },
-  contentInner: {
-    padding: 16,
-    gap: 10,
-  },
-  target: {
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginTop: 8,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  optionText: {
-    flex: 1,
-    gap: 3,
-  },
-  optionLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  optionHint: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  rulesSection: {
-    gap: 10,
-  },
-  emptyRules: {
-    fontSize: 14,
-    lineHeight: 19,
-  },
-  commentInput: {
-    fontSize: 16,
-    minHeight: 110,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    textAlignVertical: 'top',
-  },
-  commentCount: {
-    fontSize: 13,
-    textAlign: 'right',
-  },
-  forwardRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginTop: 4,
-  },
-  hintText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  errorText: {
-    fontSize: 14,
-    lineHeight: 19,
   },
   confirmation: {
     flex: 1,

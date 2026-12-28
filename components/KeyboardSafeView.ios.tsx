@@ -14,6 +14,7 @@ import type { KeyboardSafeViewProps } from './KeyboardSafeView';
  */
 export default function KeyboardSafeView({
   androidBehavior: _androidBehavior,
+  iosHandlesItself,
   style,
   ...props
 }: KeyboardSafeViewProps) {
@@ -37,6 +38,6 @@ export default function KeyboardSafeView({
     };
   }, []);
 
-  const covered = keyboardOverlap(keyboard, windowHeight);
+  const covered = iosHandlesItself ? 0 : keyboardOverlap(keyboard, windowHeight);
   return <View style={[style, covered > 0 && { paddingBottom: covered }]} {...props} />;
 }

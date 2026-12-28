@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { IconSymbol } from '@/components/IconSymbol';
 import { colors } from '@/styles/commonStyles';
 import { mediaKind } from '@/lib/media/attachments';
+import { usePreferences } from '@/lib/preferences';
 import type { MastodonMediaAttachment } from '@/types/mastodon';
 
 interface MediaPlayerProps {
@@ -67,6 +68,11 @@ function Animation({ url }: { url: string }) {
     created.loop = true;
     created.muted = true;
   });
+  const { playAnimations } = usePreferences();
+
+  useEffect(() => {
+    if (playAnimations) player.play();
+  }, [player, playAnimations]);
 
   return <VideoView player={player} style={styles.animation} contentFit="contain" nativeControls />;
 }

@@ -3,15 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
-  AccessibilityInfo,
 } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
 import ConfirmModal from '@/components/ConfirmModal';
+import FormList from '@/components/FormList';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   getNotificationPolicy,
@@ -95,7 +93,7 @@ export default function NotificationFilteringScreen() {
   }, []);
 
   const choose = useCallback(
-    async (key: CategoryKey, value: NotificationPolicyAction, label: string) => {
+    async (key: CategoryKey, value: NotificationPolicyAction) => {
       if (!policy || policy[key] === value) return;
 
       const previous = policy;
@@ -106,9 +104,6 @@ export default function NotificationFilteringScreen() {
       try {
         const saved = await updateNotificationPolicy({ [key]: value });
         setPolicy(saved);
-        AccessibilityInfo.announceForAccessibility(
-          `${label}: ${ACTIONS.find(a => a.value === value)?.label}`
-        );
       } catch (error: any) {
         setPolicy(previous);
         setErrorMessage(error.message || 'Could not save that change');
@@ -159,120 +154,43 @@ export default function NotificationFilteringScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen options={SCREEN_OPTIONS} />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.notice, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <IconSymbol
-            ios_icon_name="info.circle"
-            android_material_icon_name="info"
-            size={20}
-            color={theme.textSecondary}
-            accessible={false}
-          />
-          <Text style={[styles.noticeText, { color: theme.textSecondary }]}>
-            These rules decide what reaches you before it becomes a notification. Anything set to
-            Review waits in your filtered list instead. Nothing here blocks or mutes anybody, and
-            nobody is told what you choose.
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.inboxRow, { backgroundColor: theme.card, borderColor: theme.border }]}
-          onPress={() => router.push('/notification-requests' as any)}
-          accessible={true}
-          accessibilityRole="button"
-          accessibilityLabel={
-            pending > 0
-              ? `Filtered notifications, ${pending} ${pending === 1 ? 'person' : 'people'} waiting`
-              : 'Filtered notifications, nobody waiting'
-          }
-          accessibilityHint="Opens the list of people held for review"
-        >
-          <IconSymbol
-            ios_icon_name="tray"
-            android_material_icon_name="inbox"
-            size={24}
-            color={theme.primary}
-            style={{ marginRight: 14 }}
-            accessible={false}
-          />
-          <View style={styles.inboxText} accessible={false}>
-            <Text style={[styles.inboxTitle, { color: theme.text }]} accessible={false}>
-              Filtered notifications
-            </Text>
-            <Text style={[styles.inboxHint, { color: theme.textSecondary }]} accessible={false}>
-              {pending > 0
-                ? `${pending} ${pending === 1 ? 'person is' : 'people are'} waiting for your decision`
-                : 'Nobody is waiting'}
-            </Text>
-          </View>
-          <IconSymbol
-            ios_icon_name="chevron.right"
-            android_material_icon_name="arrow-forward"
-            size={20}
-            color={theme.textSecondary}
-            accessible={false}
-          />
-        </TouchableOpacity>
-
-        <Text
-          style={[styles.sectionTitle, { color: theme.textSecondary }]}
-          accessibilityRole="header"
-        >
-          NOTIFICATIONS FROM
-        </Text>
-
-        {CATEGORIES.map(category => {
-          const current = policy[category.key];
-
-          return (
-            <View
-              key={category.key}
-              style={[styles.category, { borderBottomColor: theme.border }]}
-            >
-              <Text style={[styles.categoryLabel, { color: theme.text }]}>{category.label}</Text>
-              <Text style={[styles.categoryHint, { color: theme.textSecondary }]}>
-                {category.hint}
-              </Text>
-
-              <View
-                style={[styles.segmented, { borderColor: theme.border }]}
-                accessibilityRole="radiogroup"
-                accessibilityLabel={category.label}
-              >
-                {ACTIONS.map(action => {
-                  const selected = current === action.value;
-
-                  return (
-                    <TouchableOpacity
-                      key={action.value}
-                      style={[
-                        styles.segment,
-                        selected && { backgroundColor: theme.primary },
-                      ]}
-                      onPress={() => choose(category.key, action.value, category.label)}
-                      accessible={true}
-                      accessibilityRole="radio"
-                      accessibilityLabel={action.label}
-                      accessibilityHint={action.hint}
-                      accessibilityState={{ selected, checked: selected }}
-                    >
-                      <Text
-                        style={[
-                          styles.segmentText,
-                          { color: selected ? '#FFFFFF' : theme.text },
-                        ]}
-                        accessible={false}
-                      >
-                        {action.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          );
-        })}
-      </ScrollView>
+      <FormList
+        sections={[
+          {
+            key: 'waiting',
+            footer:
+              'These rules decide what reaches you before it becomes a notification. Nothing here blocks or mutes anybody, and nobody is told what you choose.',
+            rows: [
+              {
+                type: 'link',
+                key: 'requests',
+                label: 'Filtered notifications',
+                hint: 'People held for you to review',
+                value: pending > 0 ? `${pending} waiting` : 'Nobody waiting',
+                ios: 'tray',
+                android: 'inbox',
+                onPress: () => router.push('/notification-requests' as any),
+              },
+            ],
+          },
+          {
+            key: 'rules',
+            title: 'Notifications from',
+            footer:
+              'Allow notifies you as normal. Review holds it for you to look at first. Ignore discards it without telling you.',
+            rows: CATEGORIES.map(category => ({
+              type: 'picker' as const,
+              key: category.key,
+              label: category.label,
+              hint: category.hint,
+              value: policy[category.key] ?? 'accept',
+              options: ACTIONS,
+              onChange: (value: string) =>
+                choose(category.key, value as NotificationPolicyAction),
+            })),
+          },
+        ]}
+      />
 
       <ConfirmModal
         visible={!!errorMessage}
@@ -294,56 +212,6 @@ const SCREEN_OPTIONS = {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  content: { paddingBottom: 40 },
-  notice: {
-    flexDirection: 'row',
-    gap: 10,
-    margin: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  noticeText: { flex: 1, fontSize: 13, lineHeight: 18 },
-  inboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  inboxText: { flex: 1, gap: 2 },
-  inboxTitle: { fontSize: 15, fontWeight: '600' },
-  inboxHint: { fontSize: 13, lineHeight: 17 },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 8,
-  },
-  category: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    gap: 4,
-  },
-  categoryLabel: { fontSize: 15, fontWeight: '600' },
-  categoryHint: { fontSize: 13, lineHeight: 17 },
-  segmented: {
-    flexDirection: 'row',
-    marginTop: 10,
-    borderWidth: 1,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  segment: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  segmentText: { fontSize: 14, fontWeight: '600' },
   emptyTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
   emptyBody: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

@@ -3,8 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  TextInput,
   TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
@@ -12,13 +10,14 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
 import ConfirmModal from '@/components/ConfirmModal';
+import FormList from '@/components/FormList';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
-import { IconSymbol } from '@/components/IconSymbol';
 import {
   getFilter,
   createFilter,
   updateFilter,
   deleteFilter,
+  formatDateTime,
   type FilterKeywordInput,
 } from '@/lib/mastodon';
 import type { FilterAction, FilterContext } from '@/types/mastodon';
@@ -42,11 +41,11 @@ type ExpiryChoice = 'unchanged' | 'never' | number;
 
 const EXPIRY_OPTIONS: { value: ExpiryChoice; label: string }[] = [
   { value: 'never', label: 'Never' },
-  { value: 1800, label: '30 minutes' },
-  { value: 3600, label: '1 hour' },
-  { value: 21600, label: '6 hours' },
-  { value: 86400, label: '1 day' },
-  { value: 604800, label: '1 week' },
+  { value: 1800, label: 'In 30 minutes' },
+  { value: 3600, label: 'In 1 hour' },
+  { value: 21600, label: 'In 6 hours' },
+  { value: 86400, label: 'In 1 day' },
+  { value: 604800, label: 'In 1 week' },
 ];
 
 export default function FilterEditorScreen() {
@@ -135,6 +134,21 @@ export default function FilterEditorScreen() {
     .map((keyword, index) => ({ keyword, index }))
     .filter(entry => !entry.keyword.destroy);
 
+  // A filter that already exists keeps its expiry unless a new one is chosen.
+  const expiryOptions = [
+    ...(isNew
+      ? []
+      : [
+          {
+            value: 'unchanged',
+            label: currentExpiresAt ? formatDateTime(currentExpiresAt) : 'Never',
+          },
+        ]),
+    ...EXPIRY_OPTIONS.filter(option => isNew || currentExpiresAt || option.value !== 'never').map(
+      option => ({ value: String(option.value), label: option.label })
+    ),
+  ];
+
   const canSave =
     title.trim().length > 0 && contexts.length > 0 && visibleKeywords.length > 0 && !saving;
 
@@ -192,6 +206,7 @@ export default function FilterEditorScreen() {
 
   return (
     <KeyboardSafeView
+      iosHandlesItself
       style={[styles.container, { backgroundColor: theme.background }]}
     >
       <Stack.Screen
@@ -225,254 +240,140 @@ export default function FilterEditorScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.label, { color: theme.text }]} accessibilityRole="header">
-          Name
-        </Text>
-        <TextInput
-          style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.card }]}
-          placeholder="For example: Film spoilers"
-          placeholderTextColor={theme.textSecondary}
-          value={title}
-          onChangeText={setTitle}
-          accessible={true}
-          accessibilityLabel="Filter name"
-          accessibilityHint="Shown in place of posts this filter hides"
-        />
-
-        <Text style={[styles.label, { color: theme.text }]} accessibilityRole="header">
-          Words to filter
-        </Text>
-        <View style={styles.addRow}>
-          <TextInput
-            style={[
-              styles.input,
-              styles.addInput,
-              { color: theme.text, borderColor: theme.border, backgroundColor: theme.card },
-            ]}
-            placeholder="Add a word or phrase"
-            placeholderTextColor={theme.textSecondary}
-            value={newKeyword}
-            onChangeText={setNewKeyword}
-            onSubmitEditing={addKeyword}
-            returnKeyType="done"
-            accessible={true}
-            accessibilityLabel="New keyword"
-            accessibilityHint="Type a word, then use the add button"
-          />
-          <TouchableOpacity
-            style={[
-              styles.addButton,
-              { backgroundColor: theme.primary },
-              !newKeyword.trim() && styles.disabled,
-            ]}
-            onPress={addKeyword}
-            disabled={!newKeyword.trim()}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Add keyword"
-            accessibilityState={{ disabled: !newKeyword.trim() }}
-          >
-            <IconSymbol
-              ios_icon_name="plus"
-              android_material_icon_name="add"
-              size={20}
-              color="#FFFFFF"
-              accessible={false}
-            />
-          </TouchableOpacity>
-        </View>
-
-        {visibleKeywords.length === 0 ? (
-          <Text style={[styles.hint, { color: theme.textSecondary }]}>
-            Add at least one word. A filter with no words does nothing.
-          </Text>
-        ) : (
-          visibleKeywords.map(({ keyword, index }) => (
-            <View
-              key={keyword.id ?? `new-${index}`}
-              style={[styles.keywordRow, { borderColor: theme.border }]}
-            >
-              <Text style={[styles.keywordText, { color: theme.text }]} numberOfLines={1}>
-                {keyword.keyword}
-              </Text>
-              <TouchableOpacity
-                style={styles.wholeWordToggle}
-                onPress={() => toggleWholeWord(index)}
-                accessible={true}
-                accessibilityRole="switch"
-                accessibilityLabel={`Whole word only for ${keyword.keyword}`}
-                accessibilityHint="When on, this only matches the word on its own, not inside longer words"
-                accessibilityState={{ checked: !!keyword.wholeWord }}
-              >
-                <IconSymbol
-                  ios_icon_name={keyword.wholeWord ? 'checkmark.square.fill' : 'square'}
-                  android_material_icon_name={
-                    keyword.wholeWord ? 'check-box' : 'check-box-outline-blank'
-                  }
-                  size={20}
-                  color={keyword.wholeWord ? theme.primary : theme.textSecondary}
-                  accessible={false}
-                />
-                <Text style={[styles.wholeWordLabel, { color: theme.textSecondary }]} accessible={false}>
-                  Whole word
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => removeKeyword(index)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${keyword.keyword}`}
-              >
-                <IconSymbol
-                  ios_icon_name="xmark.circle.fill"
-                  android_material_icon_name="cancel"
-                  size={22}
-                  color={theme.textSecondary}
-                  accessible={false}
-                />
-              </TouchableOpacity>
-            </View>
-          ))
-        )}
-
-        <Text style={[styles.label, { color: theme.text }]} accessibilityRole="header">
-          What should happen
-        </Text>
-        {ACTIONS.map(option => {
-          const selected = action === option.value;
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.optionRow, { borderColor: selected ? theme.primary : theme.border }]}
-              onPress={() => setAction(option.value)}
-              accessible={true}
-              accessibilityRole="radio"
-              accessibilityLabel={option.label}
-              accessibilityHint={option.hint}
-              accessibilityState={{ selected }}
-            >
-              <IconSymbol
-                ios_icon_name={selected ? 'largecircle.fill.circle' : 'circle'}
-                android_material_icon_name={
-                  selected ? 'radio-button-checked' : 'radio-button-unchecked'
-                }
-                size={22}
-                color={selected ? theme.primary : theme.textSecondary}
-                accessible={false}
-              />
-              <View style={styles.optionText}>
-                <Text style={[styles.optionLabel, { color: theme.text }]} accessible={false}>
-                  {option.label}
-                </Text>
-                <Text style={[styles.optionHint, { color: theme.textSecondary }]} accessible={false}>
-                  {option.hint}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-
-        <Text style={[styles.label, { color: theme.text }]} accessibilityRole="header">
-          Where it applies
-        </Text>
-        {CONTEXTS.map(option => {
-          const checked = contexts.includes(option.value);
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.optionRow, { borderColor: checked ? theme.primary : theme.border }]}
-              onPress={() => toggleContext(option.value)}
-              accessible={true}
-              accessibilityRole="checkbox"
-              accessibilityLabel={option.label}
-              accessibilityHint={option.hint}
-              accessibilityState={{ checked }}
-            >
-              <IconSymbol
-                ios_icon_name={checked ? 'checkmark.square.fill' : 'square'}
-                android_material_icon_name={checked ? 'check-box' : 'check-box-outline-blank'}
-                size={22}
-                color={checked ? theme.primary : theme.textSecondary}
-                accessible={false}
-              />
-              <View style={styles.optionText}>
-                <Text style={[styles.optionLabel, { color: theme.text }]} accessible={false}>
-                  {option.label}
-                </Text>
-                <Text style={[styles.optionHint, { color: theme.textSecondary }]} accessible={false}>
-                  {option.hint}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-        {contexts.length === 0 && (
-          <Text style={[styles.hint, { color: theme.error }]}>
-            Choose at least one place for this filter to apply.
-          </Text>
-        )}
-
-        <Text style={[styles.label, { color: theme.text }]} accessibilityRole="header">
-          Expires
-        </Text>
-        {currentExpiresAt && expiry === 'unchanged' && (
-          <Text style={[styles.hint, { color: theme.textSecondary }]}>
-            Currently expires {new Date(currentExpiresAt).toLocaleString()}. Pick an option below
-            to change it.
-          </Text>
-        )}
-        <View style={styles.chips}>
-          {EXPIRY_OPTIONS.map(option => {
-            const selected = expiry === option.value;
-            return (
-              <TouchableOpacity
-                key={String(option.value)}
-                style={[
-                  styles.chip,
+      <FormList
+        sections={[
+          {
+            key: 'name',
+            title: 'Name',
+            footer: 'Shown in place of posts this filter hides.',
+            rows: [
+              {
+                type: 'text',
+                key: 'name',
+                label: 'Filter name',
+                placeholder: 'For example: Film spoilers',
+                value: title,
+                onChange: setTitle,
+              },
+            ],
+          },
+          {
+            key: 'words',
+            title: 'Words to filter',
+            footer:
+              visibleKeywords.length === 0
+                ? 'Add at least one word. A filter with no words does nothing.'
+                : 'A word that matches as a whole word is not looked for inside longer ones.',
+            rows: [
+              ...visibleKeywords.map(({ keyword, index }) => ({
+                type: 'menu' as const,
+                key: keyword.id ?? `new-${index}`,
+                label: keyword.keyword,
+                value: keyword.wholeWord ? 'Whole word' : 'Anywhere',
+                items: [
                   {
-                    borderColor: selected ? theme.primary : theme.border,
-                    backgroundColor: selected ? theme.primary : 'transparent',
+                    key: 'whole',
+                    label: 'Match whole word only',
+                    selected: !!keyword.wholeWord,
+                    onPress: () => toggleWholeWord(index),
                   },
-                ]}
-                onPress={() => setExpiry(option.value)}
-                accessible={true}
-                accessibilityRole="radio"
-                accessibilityLabel={
-                  option.value === 'never' ? 'Never expires' : `Expires in ${option.label}`
-                }
-                accessibilityState={{ selected }}
-              >
-                <Text
-                  style={[styles.chipText, { color: selected ? '#FFFFFF' : theme.text }]}
-                  accessible={false}
-                >
-                  {option.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {!isNew && (
-          <TouchableOpacity
-            style={[styles.deleteButton, { borderColor: theme.error }]}
-            onPress={() => setConfirmDelete(true)}
-            disabled={deleting}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Delete filter"
-            accessibilityHint="Double tap to remove this filter entirely"
-            accessibilityState={{ disabled: deleting }}
-          >
-            {deleting ? (
-              <ActivityIndicator size="small" color={theme.error} />
-            ) : (
-              <Text style={[styles.deleteText, { color: theme.error }]}>Delete filter</Text>
-            )}
-          </TouchableOpacity>
-        )}
-      </ScrollView>
+                  {
+                    key: 'remove',
+                    label: 'Remove',
+                    ios: 'trash',
+                    android: 'delete',
+                    destructive: true,
+                    onPress: () => removeKeyword(index),
+                  },
+                ],
+              })),
+              {
+                type: 'text',
+                key: 'new-word',
+                label: 'New word or phrase',
+                placeholder: 'Add a word or phrase',
+                value: newKeyword,
+                onChange: setNewKeyword,
+                onSubmit: addKeyword,
+              },
+              {
+                type: 'button',
+                key: 'add',
+                label: 'Add word',
+                ios: 'plus',
+                android: 'add',
+                disabled: !newKeyword.trim(),
+                onPress: addKeyword,
+              },
+            ],
+          },
+          {
+            key: 'action',
+            title: 'What should happen',
+            rows: [
+              {
+                type: 'options',
+                key: 'action',
+                label: 'What should happen',
+                value: action,
+                options: ACTIONS,
+                onChange: value => setAction(value as FilterAction),
+              },
+            ],
+          },
+          {
+            key: 'contexts',
+            title: 'Where it applies',
+            footer:
+              contexts.length === 0
+                ? 'Choose at least one place for this filter to apply.'
+                : undefined,
+            rows: CONTEXTS.map(option => ({
+              type: 'switch' as const,
+              key: option.value,
+              label: option.label,
+              hint: option.hint,
+              value: contexts.includes(option.value),
+              onChange: () => toggleContext(option.value),
+            })),
+          },
+          {
+            key: 'expiry',
+            rows: [
+              {
+                type: 'picker',
+                key: 'expiry',
+                label: 'Expires',
+                value: String(expiry),
+                options: expiryOptions,
+                onChange: value =>
+                  setExpiry(
+                    value === 'never' || value === 'unchanged' ? value : Number(value)
+                  ),
+              },
+            ],
+          },
+          ...(isNew
+            ? []
+            : [
+                {
+                  key: 'delete',
+                  rows: [
+                    {
+                      type: 'button' as const,
+                      key: 'delete',
+                      label: 'Delete filter',
+                      ios: 'trash',
+                      android: 'delete',
+                      destructive: true,
+                      disabled: deleting,
+                      onPress: () => setConfirmDelete(true),
+                    },
+                  ],
+                },
+              ]),
+        ]}
+      />
 
       <ConfirmModal
         visible={confirmDelete}
@@ -498,60 +399,5 @@ export default function FilterEditorScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: 16, gap: 10, paddingBottom: 48 },
-  label: { fontSize: 16, fontWeight: '700', marginTop: 12 },
-  input: {
-    fontSize: 16,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  addInput: { flex: 1 },
-  addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.5 },
-  hint: { fontSize: 13, lineHeight: 18 },
-  keywordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  keywordText: { flex: 1, fontSize: 15, fontWeight: '600' },
-  wholeWordToggle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  wholeWordLabel: { fontSize: 12 },
-  optionRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  optionText: { flex: 1, gap: 3 },
-  optionLabel: { fontSize: 15, fontWeight: '600' },
-  optionHint: { fontSize: 13, lineHeight: 18 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
-  chipText: { fontSize: 14, fontWeight: '600' },
   saveText: { fontSize: 16, fontWeight: '600' },
-  deleteButton: {
-    marginTop: 24,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingVertical: 11,
-    alignItems: 'center',
-  },
-  deleteText: { fontSize: 15, fontWeight: '600' },
 });

@@ -1,6 +1,9 @@
 
 import { Stack, useRouter } from 'expo-router';
 import {
+  AccessibilityInfo,
+  Keyboard,
+  Platform,
   View,
   Text,
   StyleSheet,
@@ -44,13 +47,12 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
   return source as ImageSourcePropType;
 }
 
-type ViewMode = 'public' | 'local' | 'search';
+type ViewMode = 'public' | 'local';
 type SearchType = 'accounts' | 'statuses' | 'hashtags';
 
 const VIEW_MODES: { value: ViewMode; label: string }[] = [
   { value: 'public', label: 'Public' },
   { value: 'local', label: 'Local' },
-  { value: 'search', label: 'Search' },
 ];
 
 const SEARCH_TYPES: { value: SearchType; label: string }[] = [
@@ -58,6 +60,14 @@ const SEARCH_TYPES: { value: SearchType; label: string }[] = [
   { value: 'accounts', label: 'Accounts' },
   { value: 'hashtags', label: 'Hashtags' },
 ];
+
+const SEARCH_PLACEHOLDER = 'Posts, accounts and hashtags';
+
+function countResults(results: unknown[] | undefined): string {
+  const count = results?.length ?? 0;
+  if (count === 0) return 'No results';
+  return count === 1 ? '1 result' : `${count} results`;
+}
 
 export default function ExploreScreen() {
   const colorScheme = useColorScheme();
@@ -76,6 +86,8 @@ export default function ExploreScreen() {
   // drop the quote, posting the comment with nothing attached.
   const quoteSupported = useQuoteSupport();
   const [viewMode, setViewMode] = useState<ViewMode>('public');
+  /** Whether search has taken over from the timeline. */
+  const [searching, setSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchType, setSearchType] = useState<SearchType>('statuses');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -122,38 +134,59 @@ export default function ExploreScreen() {
     }
   }, []);
 
-  const handleSearch = useCallback(async () => {
-    if (!searchQuery.trim()) {
-      return;
-    }
+  const runSearch = async (query: string, type: SearchType) => {
+    if (!query.trim()) return;
 
+    setLoading(true);
     try {
-      console.log('Searching for:', searchQuery, 'type:', searchType);
-      setLoading(true);
-      const response = await search(searchQuery, searchType);
-      console.log('Search results:', response);
+      const response = await search(query, type);
       setSearchResults(response);
       setPosts(response.statuses || []);
+      AccessibilityInfo.announceForAccessibility(
+        countResults(type === 'statuses' ? response.statuses : response[type])
+      );
     } catch (error: any) {
       console.error('Failed to search:', error);
       setErrorMessage(error.message || 'Failed to search');
       setErrorModalVisible(true);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, [searchQuery, searchType]);
+  };
+
+  const startSearching = () => {
+    if (searching) return;
+    setSearching(true);
+    setSearchResults(null);
+    setPosts([]);
+  };
+
+  const handleQueryChange = (query: string) => {
+    setSearchQuery(query);
+    // Dictation and pasting can fill the field in without it being focused first.
+    if (query) startSearching();
+  };
+
+  const stopSearching = () => {
+    if (!searching) return;
+    setSearching(false);
+    setSearchQuery('');
+    loadPublicTimeline(undefined, viewMode === 'local');
+  };
+
+  const handleSearchTypeChange = (type: SearchType) => {
+    setSearchType(type);
+    // What is there now is an answer to a different question.
+    setSearchResults(null);
+    setPosts([]);
+    runSearch(searchQuery, type);
+  };
 
   const handleViewModeChange = (mode: ViewMode) => {
     console.log('Changing view mode to:', mode);
     setViewMode(mode);
-    setSearchQuery('');
-    setSearchResults(null);
-    
-    if (mode === 'public') {
-      loadPublicTimeline(undefined, false);
-    } else if (mode === 'local') {
-      loadPublicTimeline(undefined, true);
-    }
+    loadPublicTimeline(undefined, mode === 'local');
   };
 
   // Quoting opens the same composer as a reply, but attaches the post
@@ -292,12 +325,12 @@ export default function ExploreScreen() {
   };
 
   const handleLoadMore = useCallback(() => {
-    if (loadingMore || !hasMore || posts.length === 0 || viewMode === 'search') return;
+    if (loadingMore || !hasMore || posts.length === 0 || searching) return;
     const lastPost = posts[posts.length - 1];
     if (lastPost) {
       loadPublicTimeline(lastPost.id, viewMode === 'local');
     }
-  }, [loadingMore, hasMore, posts, viewMode, loadPublicTimeline]);
+  }, [loadingMore, hasMore, posts, viewMode, searching, loadPublicTimeline]);
 
   const footerComponent = useMemo(() => {
     if (!loadingMore) return null;
@@ -400,90 +433,91 @@ export default function ExploreScreen() {
     </View>
   );
 
-  if (loading && !refreshing) {
-    return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
-        <Stack.Screen
-          options={{
-            title: 'Explore',
-            headerShown: true,
-          }}
-        />
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={theme.text} />
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen
         options={{
           title: 'Explore',
           headerShown: true,
+          // A search field makes this see-through, with the content underneath it.
+          headerTransparent: false,
+          // The system's own search field, under the title.
+          headerSearchBarOptions:
+            Platform.OS === 'ios'
+              ? {
+                  placeholder: SEARCH_PLACEHOLDER,
+                  placement: 'stacked',
+                  hideWhenScrolling: false,
+                  // Moving the title out of the way would shift everything below.
+                  hideNavigationBar: false,
+                  autoCapitalize: 'none',
+                  onFocus: startSearching,
+                  onChangeText: event => handleQueryChange(event.nativeEvent.text),
+                  onSearchButtonPress: event => runSearch(event.nativeEvent.text, searchType),
+                  onCancelButtonPress: stopSearching,
+                }
+              : undefined,
         }}
       />
 
-      {/* Search Bar */}
-      <View style={[styles.searchContainer, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
-        <View style={[styles.searchBar, { backgroundColor: theme.card }]}>
-          <IconSymbol
-            ios_icon_name="magnifyingglass"
-            android_material_icon_name="search"
-            size={20}
-            color={theme.textSecondary}
-            style={{ marginRight: 8 }}
-          />
-          <TextInput
-            style={[styles.searchInput, { color: theme.text }]}
-            placeholder="Search posts, accounts, hashtags..."
-            placeholderTextColor={theme.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onSubmitEditing={handleSearch}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <IconSymbol
-                ios_icon_name="xmark.circle.fill"
-                android_material_icon_name="cancel"
-                size={20}
-                color={theme.textSecondary}
-              />
-            </TouchableOpacity>
-          )}
+      {Platform.OS !== 'ios' && (
+        <View
+          style={[
+            styles.searchContainer,
+            { backgroundColor: theme.background, borderBottomColor: theme.border },
+          ]}
+        >
+          <View style={[styles.searchBar, { backgroundColor: theme.card }]}>
+            <IconSymbol
+              ios_icon_name="magnifyingglass"
+              android_material_icon_name="search"
+              size={20}
+              color={theme.textSecondary}
+              style={{ marginRight: 8 }}
+              accessible={false}
+            />
+            <TextInput
+              style={[styles.searchInput, { color: theme.text }]}
+              placeholder={SEARCH_PLACEHOLDER}
+              placeholderTextColor={theme.textSecondary}
+              value={searchQuery}
+              onFocus={startSearching}
+              onChangeText={handleQueryChange}
+              onSubmitEditing={() => runSearch(searchQuery, searchType)}
+              autoCapitalize="none"
+              returnKeyType="search"
+              accessibilityLabel="Search"
+            />
+            {searching && (
+              <TouchableOpacity
+                onPress={() => {
+                  Keyboard.dismiss();
+                  stopSearching();
+                }}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel search"
+              >
+                <IconSymbol
+                  ios_icon_name="xmark.circle.fill"
+                  android_material_icon_name="cancel"
+                  size={20}
+                  color={theme.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
-      </View>
-
-      {/* View Mode Tabs */}
-      <Segments
-        options={VIEW_MODES}
-        value={viewMode}
-        onChange={mode => {
-          if (mode !== 'search') {
-            handleViewModeChange(mode);
-            return;
-          }
-          setViewMode('search');
-          if (searchQuery) handleSearch();
-        }}
-      />
-
-      {/* Search Type Selector (only visible in search mode) */}
-      {viewMode === 'search' && (
-        <Segments options={SEARCH_TYPES} value={searchType} onChange={setSearchType} />
       )}
 
-      {/* Content */}
+      {searching ? (
+        <Segments options={SEARCH_TYPES} value={searchType} onChange={handleSearchTypeChange} />
+      ) : (
+        <Segments options={VIEW_MODES} value={viewMode} onChange={handleViewModeChange} />
+      )}
+
       {/* Discovery shortcuts, above the timeline rather than inside search */}
-      {viewMode !== 'search' && (
+      {!searching && (
         <View style={[styles.discoverRow, { borderBottomColor: theme.border }]}>
           <TouchableOpacity
             style={[styles.discoverChip, { borderColor: theme.border }]}
@@ -522,7 +556,11 @@ export default function ExploreScreen() {
         </View>
       )}
 
-      {viewMode === 'search' && searchResults && searchType === 'hashtags' ? (
+      {loading && !refreshing ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={theme.text} accessibilityLabel="Loading" />
+        </View>
+      ) : searching && searchResults && searchType === 'hashtags' ? (
         <FlatList
           data={searchResults.hashtags}
           keyExtractor={(item) => item.name}
@@ -544,7 +582,7 @@ export default function ExploreScreen() {
             </View>
           }
         />
-      ) : viewMode === 'search' && searchResults && searchType === 'accounts' ? (
+      ) : searching && searchResults && searchType === 'accounts' ? (
         <FlatList
           data={searchResults.accounts}
           keyExtractor={(item) => item.id || item.username}
@@ -577,12 +615,11 @@ export default function ExploreScreen() {
               onRefresh={() => {
                 console.log('User pulled to refresh');
                 setRefreshing(true);
-                if (viewMode === 'public') {
-                  loadPublicTimeline(undefined, false);
-                } else if (viewMode === 'local') {
-                  loadPublicTimeline(undefined, true);
+                if (searching) {
+                  if (searchQuery.trim()) runSearch(searchQuery, searchType);
+                  else setRefreshing(false);
                 } else {
-                  handleSearch();
+                  loadPublicTimeline(undefined, viewMode === 'local');
                 }
               }}
               tintColor={theme.text}
@@ -598,7 +635,9 @@ export default function ExploreScreen() {
                 style={{ marginBottom: 16 }}
               />
               <Text style={[styles.emptyText, { color: theme.text }]}>
-                {viewMode === 'search' ? 'Search for posts, accounts, or hashtags' : 'No posts found'}
+                {searching && !searchResults
+                  ? 'Search for posts, accounts, or hashtags'
+                  : 'No posts found'}
               </Text>
             </View>
           }

@@ -30,6 +30,7 @@ import MediaPlayer from '@/components/MediaPlayer';
 import EmojiText, { stripEmojiColons } from '@/components/EmojiText';
 import ActionSheet from '@/components/ActionSheet';
 import { playInAppSound } from '@/lib/notifications';
+import { usePreferences } from '@/lib/preferences';
 import { describeAttachments, playActions } from '@/lib/media/attachments';
 import { openFullScreen, playMedia, toggleMedia, usePlayingId } from '@/lib/media/player';
 import { VisibleAccessibilityFrameView } from '@/modules/accessibility-focus';
@@ -143,7 +144,8 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
   // itself treats the two flags.
   const spoilerText = actualPost.spoilerText?.trim() || '';
   const hasContentWarning = spoilerText.length > 0;
-  const hasSensitiveMedia = !!actualPost.sensitive;
+  const { showSensitiveMedia } = usePreferences();
+  const hasSensitiveMedia = !!actualPost.sensitive && !showSensitiveMedia;
   const [revealed, setRevealed] = useState(false);
 
   // A warn filter behaves like a content warning, with the filter's name as the
