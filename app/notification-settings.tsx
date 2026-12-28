@@ -19,9 +19,11 @@ import {
   getPermissionState,
   requestNotificationPermission,
   updateNotificationDelivery,
+  getPushProblem,
   type NotificationPreferences,
   type PermissionState,
   type PushState,
+  type PushProblem,
 } from '@/lib/notifications';
 
 const TYPES: { key: string; label: string; hint: string }[] = [
@@ -36,7 +38,13 @@ const TYPES: { key: string; label: string; hint: string }[] = [
 ];
 
 /** Being straight about how quickly notifications will arrive. */
-function describeDelivery(pushState: PushState | null): string {
+function describeDelivery(pushState: PushState | null, problem: PushProblem | null): string {
+  if (pushState === 'active' && problem === 'not-run') {
+    return 'The last notification arrived without its details, because your phone did not start the part of Thrive that reads them. This can happen after an update. Restarting your phone should fix it.';
+  }
+  if (pushState === 'active' && problem === 'unreadable') {
+    return 'The last notification arrived without its details. Thrive has set up instant notifications again, so the next one should be complete.';
+  }
   switch (pushState) {
     case 'active':
       return 'Notifications arrive as they happen. They are encrypted on the way, so only your phone can read them.';
@@ -56,6 +64,7 @@ export default function NotificationSettingsScreen() {
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState(false);
   const [pushState, setPushState] = useState<PushState | null>(null);
+  const [pushProblem, setPushProblem] = useState<PushProblem | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +80,10 @@ export default function NotificationSettingsScreen() {
       setLoading(false);
 
       const delivery = await updateNotificationDelivery();
-      if (!cancelled) setPushState(delivery);
+      const problem = await getPushProblem();
+      if (cancelled) return;
+      setPushState(delivery);
+      setPushProblem(problem);
     })();
 
     return () => {
@@ -124,7 +136,7 @@ export default function NotificationSettingsScreen() {
             accessible={false}
           />
           <Text style={[styles.noticeText, { color: theme.textSecondary }]}>
-            {describeDelivery(pushState)}
+            {describeDelivery(pushState, pushProblem)}
           </Text>
         </View>
 

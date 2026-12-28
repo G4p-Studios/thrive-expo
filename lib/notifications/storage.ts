@@ -5,6 +5,8 @@ const KEYS = {
   LAST_SEEN: 'thrive_last_seen_notification',
   PREFERENCES: 'thrive_notification_preferences',
   PUSH_ACTIVE: 'thrive_push_active',
+  PUSH_PROBLEM: 'thrive_push_problem',
+  PUSH_CHECKED_UNTIL: 'thrive_push_checked_until',
 } as const;
 
 async function getItem(key: string): Promise<string | null> {
@@ -54,6 +56,25 @@ export async function setPushActive(active: boolean): Promise<void> {
   // rather than announce everything that push already delivered.
   if (!active && (await isPushActive())) await setItem(KEYS.LAST_SEEN, '');
   await setItem(KEYS.PUSH_ACTIVE, String(active));
+}
+
+/** What was wrong with the last push that arrived, if anything. See pushHealth.ts. */
+export async function getPushProblem(): Promise<'not-run' | 'unreadable' | null> {
+  const stored = await getItem(KEYS.PUSH_PROBLEM);
+  return stored === 'not-run' || stored === 'unreadable' ? stored : null;
+}
+
+export async function setPushProblem(problem: 'not-run' | 'unreadable' | null): Promise<void> {
+  await setItem(KEYS.PUSH_PROBLEM, problem ?? '');
+}
+
+/** When the newest push already looked at arrived. */
+export async function getPushCheckedUntil(): Promise<number> {
+  return Number(await getItem(KEYS.PUSH_CHECKED_UNTIL)) || 0;
+}
+
+export async function setPushCheckedUntil(date: number): Promise<void> {
+  await setItem(KEYS.PUSH_CHECKED_UNTIL, String(date));
 }
 
 export interface NotificationPreferences {

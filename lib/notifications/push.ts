@@ -11,6 +11,7 @@ import {
 } from '@/lib/mastodon';
 import { PushKeys } from '@/modules/push-keys';
 import { registerBackgroundCheck, unregisterBackgroundCheck } from './background';
+import { checkRecentPushes } from './pushHealth';
 import { getPermissionState } from './setup';
 import {
   getNotificationPreferences,
@@ -97,6 +98,13 @@ async function syncPush(): Promise<PushState> {
 
   // Android would also need Firebase, and its own way to decrypt.
   if (Platform.OS !== 'ios' || !Device.isDevice || !PushKeys || !RELAY_URL) return 'unavailable';
+
+  // If the last push couldn't be read, the server's keys and ours have parted
+  // ways. Start again with new ones.
+  if ((await checkRecentPushes()) === 'unreadable') {
+    subscribedFor = null;
+    await PushKeys.clear().catch(error => console.warn('[Push] Could not clear the keys:', error));
+  }
 
   const wanted = JSON.stringify([instanceUrl, accessToken, preferences.sound, preferences.types]);
   if (subscribedFor === wanted) return 'active';

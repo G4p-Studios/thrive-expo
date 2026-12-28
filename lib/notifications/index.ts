@@ -17,6 +17,8 @@ export {
   type PushState,
 } from './push';
 
+export { getPushProblem, type PushProblem } from './pushHealth';
+
 export {
   registerBackgroundCheck,
   unregisterBackgroundCheck,

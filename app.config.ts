@@ -28,6 +28,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     ...config.ios,
     bundleIdentifier: getUniqueIdentifier(),
+    // EAS keeps the build number and sets it on the app itself, but not on the
+    // notification extension, which takes it from here. Apple requires the two
+    // to match. Only set while building; undefined otherwise.
+    buildNumber: process.env.EAS_BUILD_IOS_BUILD_NUMBER || undefined,
     entitlements: {
       ...config.ios?.entitlements,
       "keychain-access-groups": [
