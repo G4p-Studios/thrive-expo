@@ -59,9 +59,11 @@ interface ReportModalProps {
   account: MastodonAccount;
   /** Attached as evidence when the report starts from a post. */
   post?: MastodonPost;
+  /** Attached as evidence when the report starts from a collection. */
+  collectionId?: string;
 }
 
-export default function ReportModal({ visible, onClose, account, post }: ReportModalProps) {
+export default function ReportModal({ visible, onClose, account, post, collectionId }: ReportModalProps) {
   const colorScheme = useColorScheme();
   const theme = colorScheme === 'dark' ? colors.dark : colors.light;
   const insets = useSafeAreaInsets();
@@ -135,6 +137,7 @@ export default function ReportModal({ visible, onClose, account, post }: ReportM
       await createReport({
         accountId: account.id,
         statusIds: post ? [post.id] : undefined,
+        collectionIds: collectionId ? [collectionId] : undefined,
         comment,
         forward: !!remoteDomain && forward,
         category,

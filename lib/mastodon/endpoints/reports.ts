@@ -9,6 +9,8 @@ export interface CreateReportOptions {
   accountId: string;
   /** Posts attached for context. */
   statusIds?: string[];
+  /** Collections attached for context. Mastodon 4.6 and later. */
+  collectionIds?: string[];
   /** Why it is being reported; trimmed to the server's 1000 character limit. */
   comment?: string;
   /**
@@ -37,6 +39,10 @@ export async function createReport(options: CreateReportOptions): Promise<Mastod
 
   if (options.statusIds?.length) {
     body.status_ids = options.statusIds;
+  }
+
+  if (options.collectionIds?.length) {
+    body.collection_ids = options.collectionIds;
   }
 
   const comment = options.comment?.trim();

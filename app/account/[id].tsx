@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
 import PostCard from '@/components/PostCard';
+import CollectionRow from '@/components/CollectionRow';
 import ReportModal from '@/components/ReportModal';
 import ActionSheet from '@/components/ActionSheet';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -22,6 +23,9 @@ import {
   getAccountStatuses,
   getRelationships,
   getAccountCache,
+  getCollections,
+  getInstanceUrl,
+  verifyCredentials,
   follow,
   unfollow,
   muteAccount,
@@ -38,7 +42,12 @@ import {
   blockDomain,
   unblockDomain,
 } from '@/lib/mastodon';
-import type { MastodonAccount, MastodonPost, MastodonRelationship } from '@/types/mastodon';
+import type {
+  MastodonAccount,
+  MastodonCollection,
+  MastodonPost,
+  MastodonRelationship,
+} from '@/types/mastodon';
 
 function formatCount(value?: number): string {
   const n = value ?? 0;
@@ -57,6 +66,7 @@ export default function AccountScreen() {
   const [account, setAccount] = useState<MastodonAccount | null>(null);
   const [relationship, setRelationship] = useState<MastodonRelationship | null>(null);
   const [posts, setPosts] = useState<MastodonPost[]>([]);
+  const [collections, setCollections] = useState<MastodonCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -64,6 +74,7 @@ export default function AccountScreen() {
   const [hasMore, setHasMore] = useState(true);
   const [busy, setBusy] = useState(false);
   const [currentAccountId, setCurrentAccountId] = useState<string | undefined>(undefined);
+  const [instanceHost, setInstanceHost] = useState('');
   const [reportVisible, setReportVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [confirming, setConfirming] = useState<PendingAction>(null);
@@ -80,10 +91,14 @@ export default function AccountScreen() {
 
   useEffect(() => {
     getAccountCache()
-      .then(cached => setCurrentAccountId(cached?.id))
+      .then(cached => cached ?? verifyCredentials())
+      .then(me => setCurrentAccountId(me.id))
       .catch(() => {
-        // Only used to hide actions on your own profile.
+        // Only used to tell whether this is your own profile.
       });
+    getInstanceUrl()
+      .then(url => setInstanceHost(url ? new URL(url).hostname : ''))
+      .catch(() => {});
   }, []);
 
   // Bumped to re-run the load; pull-to-refresh increments it rather than
@@ -123,6 +138,39 @@ export default function AccountScreen() {
       cancelled = true;
     };
   }, [id, reloadToken, showError]);
+
+  // Separate, so that a server without collections still shows the profile.
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+
+    getCollections(id)
+      .then(found => {
+        if (!cancelled) setCollections(found);
+      })
+      .catch(() => {
+        // Before Mastodon 4.6 there is nothing to show.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reloadToken]);
+
+  const isSelf = !!currentAccountId && id === currentAccountId;
+
+  // Coming back from Edit Profile. Only the details are refreshed, so that
+  // coming back from a post doesn't lose your place among the posts.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isSelf || !id) return;
+      getAccount(id)
+        .then(setAccount)
+        .catch(() => {
+          // What is already on screen is still good.
+        });
+    }, [isSelf, id])
+  );
 
   const loadMore = useCallback(async () => {
     if (!id || !nextMaxId || loadingMore || !hasMore) return;
@@ -286,7 +334,12 @@ export default function AccountScreen() {
     router.push(`/post/${postId}` as any);
   }, [router]);
 
-  const isSelf = !!currentAccountId && account?.id === currentAccountId;
+  // Handles on your own server come without its name. Show your own in full,
+  // since that is what you would give somebody.
+  const handle =
+    isSelf && instanceHost && account && !account.acct.includes('@')
+      ? `${account.acct}@${instanceHost}`
+      : account?.acct;
   // Present only for accounts hosted on another server.
   const accountDomain =
     account?.acct.includes('@') ? account.acct.split('@')[1] : null;
@@ -329,7 +382,7 @@ export default function AccountScreen() {
           <View
             style={styles.identity}
             accessible={true}
-            accessibilityLabel={`${account.displayName || account.username}, @${account.acct}${
+            accessibilityLabel={`${account.displayName || account.username}, @${handle}${
               account.bot ? ', automated account' : ''
             }${account.locked ? ', approves followers manually' : ''}${
               relationship?.followedBy ? ', follows you' : ''
@@ -339,7 +392,7 @@ export default function AccountScreen() {
               {account.displayName || account.username}
             </Text>
             <Text style={[styles.acct, { color: theme.textSecondary }]} accessible={false}>
-              @{account.acct}
+              @{handle}
             </Text>
             <View style={styles.badges} accessible={false}>
               {/* `locked` means following needs the owner's approval, so say so
@@ -380,6 +433,20 @@ export default function AccountScreen() {
                 ? 'Your request is waiting for them to approve it.'
                 : 'They approve followers by hand, so following sends a request.'}
             </Text>
+          )}
+
+          {isSelf && (
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[styles.followButton, { backgroundColor: theme.primary }]}
+                onPress={() => router.push('/edit-profile')}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+              >
+                <Text style={[styles.followButtonText, { color: '#FFFFFF' }]}>Edit profile</Text>
+              </TouchableOpacity>
+            </View>
           )}
 
           {!isSelf && (
@@ -472,6 +539,21 @@ export default function AccountScreen() {
             </View>
           </View>
         </View>
+
+        {collections.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { color: theme.text }]} accessibilityRole="header">
+              Collections
+            </Text>
+            {collections.map(collection => (
+              <CollectionRow key={collection.id} collection={collection} />
+            ))}
+          </>
+        )}
+
+        <Text style={[styles.sectionTitle, { color: theme.text }]} accessibilityRole="header">
+          Posts
+        </Text>
       </View>
     );
   };
@@ -491,7 +573,7 @@ export default function AccountScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen
         options={{
-          title: account ? `@${account.acct}` : 'Profile',
+          title: account ? `@${handle}` : 'Profile',
           headerShown: true,
           headerBackTitle: 'Back',
         }}
@@ -772,6 +854,7 @@ const styles = StyleSheet.create({
   stat: { alignItems: 'flex-start' },
   statValue: { fontSize: 16, fontWeight: '700' },
   statLabel: { fontSize: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
   footerLoading: { paddingVertical: 20, alignItems: 'center' },
   emptyContainer: { padding: 32, alignItems: 'center' },
   emptyText: { fontSize: 15, textAlign: 'center' },

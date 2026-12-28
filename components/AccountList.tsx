@@ -19,13 +19,18 @@ interface AccountListProps {
   accounts: MastodonAccount[];
   loading: boolean;
   loadingMore?: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
+  /** Leave both out where pulling to refresh makes no sense, such as search results. */
+  refreshing?: boolean;
+  onRefresh?: () => void;
   onEndReached?: () => void;
   emptyTitle: string;
   emptyBody: string;
   /** Buttons shown on the right of each row. */
   renderActions: (account: MastodonAccount) => React.ReactNode;
+  /** Scrolls with the list, above the first row. */
+  header?: React.ReactElement;
+  /** Called just before a profile opens, e.g. to close a modal that would cover it. */
+  onOpenAccount?: () => void;
 }
 
 /**
@@ -38,12 +43,14 @@ export default function AccountList({
   accounts,
   loading,
   loadingMore,
-  refreshing,
+  refreshing = false,
   onRefresh,
   onEndReached,
   emptyTitle,
   emptyBody,
   renderActions,
+  header,
+  onOpenAccount,
 }: AccountListProps) {
   const colorScheme = useColorScheme();
   const router = useRouter();
@@ -68,7 +75,10 @@ export default function AccountList({
           <View style={[styles.row, { borderBottomColor: theme.border }]}>
             <TouchableOpacity
               style={styles.identity}
-              onPress={() => router.push(`/account/${item.id}` as any)}
+              onPress={() => {
+                onOpenAccount?.();
+                router.push(`/account/${item.id}` as any);
+              }}
               accessible={true}
               accessibilityRole="button"
               accessibilityLabel={`${item.displayName || item.username}, @${item.acct}`}
@@ -111,8 +121,11 @@ export default function AccountList({
           </View>
         );
       }}
+      ListHeaderComponent={header}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />
+        onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />
+        ) : undefined
       }
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
@@ -131,7 +144,7 @@ export default function AccountList({
           <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>{emptyBody}</Text>
         </View>
       }
-      contentContainerStyle={accounts.length === 0 ? styles.emptyContent : undefined}
+      contentContainerStyle={accounts.length === 0 && !header ? styles.emptyContent : undefined}
     />
   );
 }

@@ -22,6 +22,37 @@ export interface MastodonAccount {
   discoverable?: boolean;
   bot?: boolean;
   following?: boolean;
+  /**
+   * Whether you may add this account to a collection. Undefined when the server
+   * doesn't say, which includes every server before Mastodon 4.6.
+   */
+  canBeFeatured?: boolean;
+}
+
+/** One account's place in a collection. */
+export interface MastodonCollectionItem {
+  id: string;
+  /** Null when the account isn't known to this server. */
+  accountId: string | null;
+  /** Everyone in a collection has to allow it. Only its maker sees `pending`. */
+  state: 'pending' | 'accepted' | 'rejected' | 'revoked';
+}
+
+/** A public set of accounts that somebody recommends. Mastodon 4.6 and later. */
+export interface MastodonCollection {
+  id: string;
+  /** Who made it. */
+  accountId: string;
+  url?: string;
+  name: string;
+  /** May contain HTML when it comes from another server. */
+  description?: string;
+  /** Whether it appears on its maker's profile. */
+  discoverable: boolean;
+  /** A single hashtag, without the #. */
+  tag?: string;
+  itemCount: number;
+  items: MastodonCollectionItem[];
 }
 
 export interface MastodonMediaAttachment {

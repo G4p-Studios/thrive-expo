@@ -71,6 +71,10 @@ export function describeNotificationGroup(group: NotificationGroup): string {
     case 'poll':
       // Nobody "did" this one — the poll ending is the event.
       return 'A poll you voted in has ended';
+    case 'added_to_collection':
+      return `${who} added you to a collection`;
+    case 'collection_update':
+      return `${who} changed a collection you’re in`;
     case 'admin.sign_up':
       return `${who} signed up`;
     case 'admin.report':

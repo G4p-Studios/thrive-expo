@@ -86,6 +86,7 @@ export * from './endpoints/notificationPolicy';
 export * from './endpoints/scheduledStatuses';
 export * from './endpoints/featuredTags';
 export * from './endpoints/lists';
+export * from './endpoints/collections';
 export * from './endpoints/search';
 export * from './endpoints/media';
 export * from './endpoints/instance';

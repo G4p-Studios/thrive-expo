@@ -73,7 +73,7 @@ export default function ProfileScreen() {
 
   const handleViewProfile = () => {
     console.log('User tapped profile area to view full profile');
-    router.push('/profile-detail');
+    if (account) router.push(`/account/${account.id}` as any);
   };
 
   const handleSignOutConfirm = () => {
@@ -112,6 +112,10 @@ export default function ProfileScreen() {
   const handleLists = () => {
     console.log('User tapped Lists menu item');
     router.push('/lists');
+  };
+
+  const handleCollections = () => {
+    router.push('/collections' as any);
   };
 
   const handleSettings = () => {
@@ -263,6 +267,32 @@ export default function ProfileScreen() {
             />
             <Text style={[styles.menuItemText, { color: theme.text }]}>
               Custom Feeds
+            </Text>
+            <IconSymbol
+              ios_icon_name="chevron.right"
+              android_material_icon_name="arrow-forward"
+              size={20}
+              color={theme.textSecondary}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.menuItem, { borderBottomColor: theme.border }]}
+            onPress={handleCollections}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Collections"
+            accessibilityHint="Double tap to see collections you have made or are in"
+          >
+            <IconSymbol
+              ios_icon_name="person.2.fill"
+              android_material_icon_name="people"
+              size={24}
+              color={theme.primary}
+              style={{ marginRight: 16 }}
+            />
+            <Text style={[styles.menuItemText, { color: theme.text }]}>
+              Collections
             </Text>
             <IconSymbol
               ios_icon_name="chevron.right"

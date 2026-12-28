@@ -1,5 +1,7 @@
 import type {
   MastodonAccount,
+  MastodonCollection,
+  MastodonCollectionItem,
   MastodonPost,
   MastodonMediaAttachment,
   MastodonMention,
@@ -42,6 +44,31 @@ export function mapAccount(raw: any, instanceUrl: string = ''): MastodonAccount 
     discoverable: raw.discoverable,
     bot: raw.bot,
     following: raw.following,
+    canBeFeatured: raw.feature_approval
+      ? ['automatic', 'manual'].includes(raw.feature_approval.current_user)
+      : undefined,
+  };
+}
+
+export function mapCollectionItem(raw: any): MastodonCollectionItem {
+  return {
+    id: String(raw.id),
+    accountId: raw.account_id != null ? String(raw.account_id) : null,
+    state: raw.state,
+  };
+}
+
+export function mapCollection(raw: any): MastodonCollection {
+  return {
+    id: String(raw.id),
+    accountId: String(raw.account_id),
+    url: raw.url || undefined,
+    name: raw.name ?? '',
+    description: raw.description || undefined,
+    discoverable: !!raw.discoverable,
+    tag: raw.tag?.name || undefined,
+    itemCount: raw.item_count ?? 0,
+    items: (raw.items ?? []).map(mapCollectionItem),
   };
 }
 
