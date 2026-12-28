@@ -22,6 +22,7 @@ import {
   describeQuoteState,
   stripHtml,
   joinSpokenParts,
+  useIsPostDeleted,
 } from '@/lib/mastodon';
 import { MastodonPoll, MastodonPost } from '@/types/mastodon';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -468,6 +469,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
   // but only ever reports the part of it that is on screen. Any visible part
   // of the post can be touched, and swiping carries on to the next one.
   const usesOverlay = Platform.OS === 'ios';
+  const isDeleted = useIsPostDeleted(actualPost.id);
 
   const cardAccessibilityProps = {
     accessible: true,
@@ -479,7 +481,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
 
   //  means exactly that: the server still sent the post (outside home
   // and notifications it does not drop them), so the client removes it.
-  if (hideFilter) return null;
+  if (hideFilter || isDeleted) return null;
 
   return (
     <TouchableOpacity

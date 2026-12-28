@@ -61,6 +61,7 @@ export { stripHtml } from './html';
 // Quote posts
 export { buildQuoteLabel, type QuoteLabel } from './quoteLabel';
 export { useQuoteSupport } from './useQuoteSupport';
+export { useIsPostDeleted } from './deletedPosts';
 
 // Spoken labels
 export { joinSpokenParts } from './speech';

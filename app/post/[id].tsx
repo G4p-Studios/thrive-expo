@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  AccessibilityInfo,
   View,
   Text,
   StyleSheet,
@@ -17,10 +18,12 @@ import ComposeModal, { ComposeSubmission } from '@/components/ComposeModal';
 import PostCard from '@/components/PostCard';
 import ReportModal from '@/components/ReportModal';
 import ActionSheet from '@/components/ActionSheet';
+import ConfirmModal from '@/components/ConfirmModal';
 import {
   getReplyTarget,
   getAccountCache,
   editPost,
+  deletePost,
   translatePost,
   getPost,
   getPostContext,
@@ -70,6 +73,8 @@ export default function PostDetailScreen() {
   const [currentAccountId, setCurrentAccountId] = useState<string | undefined>(undefined);
   const [reportTarget, setReportTarget] = useState<MastodonPost | undefined>(undefined);
   const [menuTargetId, setMenuTargetId] = useState<string | undefined>(undefined);
+  const [deletingId, setDeletingId] = useState<string | undefined>(undefined);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [translations, setTranslations] = useState<Record<string, MastodonTranslation>>({});
 
   const isDark = colorScheme === 'dark';
@@ -137,6 +142,25 @@ export default function PostDetailScreen() {
     }
   }, [threadItems]);
 
+  const handleDelete = async () => {
+    if (!deletingId) return;
+    setDeleteBusy(true);
+    try {
+      await deletePost(deletingId);
+      setDeletingId(undefined);
+      AccessibilityInfo.announceForAccessibility('Post deleted');
+      // Without the post this screen is about, there is nothing left to show.
+      if (deletingId === id) router.back();
+      else setThreadItems(prev => prev.filter(item => item.post.id !== deletingId));
+    } catch (error: any) {
+      setDeletingId(undefined);
+      setErrorMessage(error.message || 'Could not delete that post');
+      setErrorModalVisible(true);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
   const handleTranslate = useCallback(async (postId: string) => {
     try {
       const result = await translatePost(postId);
@@ -176,6 +200,7 @@ export default function PostDetailScreen() {
       }
       setComposeVisible(false);
       setReplyToPost(undefined);
+      setQuotingPost(undefined);
       setEditingPost(undefined);
       loadThread();
     } catch (error: any) {
@@ -281,7 +306,7 @@ export default function PostDetailScreen() {
               accessibilityLabel="More actions"
               accessibilityHint={
                 canEdit
-                  ? 'Double tap for options including editing this post'
+                  ? 'Double tap for options including editing or deleting this post'
                   : 'Double tap for options including reporting this post'
               }
             >
@@ -329,6 +354,15 @@ export default function PostDetailScreen() {
                 ios: 'pencil',
                 android: 'edit',
                 onPress: () => handleEdit(menuPost.id),
+              },
+              {
+                key: 'delete',
+                label: 'Delete post',
+                hint: 'Remove this post for good',
+                ios: 'trash',
+                android: 'delete',
+                destructive: true,
+                onPress: () => setDeletingId(menuPost.id),
               },
             ]
           : [
@@ -415,6 +449,17 @@ export default function PostDetailScreen() {
         onClose={() => setMenuTargetId(undefined)}
         title={menuIsOwn ? 'Your post' : `Post by @${menuPost?.account.acct ?? ''}`}
         items={menuItems}
+      />
+
+      <ConfirmModal
+        visible={!!deletingId}
+        title="Delete this post?"
+        message="It will be gone for good, along with its likes and boosts. Replies to it stay."
+        confirmLabel="Delete"
+        destructive
+        busy={deleteBusy}
+        onConfirm={handleDelete}
+        onCancel={() => setDeletingId(undefined)}
       />
 
       {reportTarget && (

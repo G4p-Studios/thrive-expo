@@ -1,5 +1,6 @@
 import { get, post, del, put, getPaginated, type PageCursor } from '../client';
 import { mapAccount, mapPost } from '../mappers';
+import { markPostDeleted } from '../deletedPosts';
 import { getInstanceUrl } from '../storage';
 import type {
   MastodonAccount,
@@ -154,6 +155,7 @@ export async function unbookmark(postId: string): Promise<MastodonPost> {
  */
 export async function deletePost(postId: string): Promise<void> {
   await del(`/api/v1/statuses/${encodeURIComponent(postId)}`);
+  markPostDeleted(postId);
 }
 
 export interface MastodonTranslation {
