@@ -31,9 +31,7 @@ export interface CreatePushSubscriptionOptions {
    * **This cannot be an Expo, APNs or FCM token.** Mastodon delivers encrypted
    * Web Push messages to this URL and never talks to Apple's or Google's
    * gateways itself, so reaching a phone needs a relay that accepts Web Push
-   * and forwards to APNs/FCM. Mastodon's own apps use one for exactly this
-   * reason. Until Thrive has a relay to point at, this endpoint is unused and
-   * notifications come from polling instead.
+   * and passes it on. Thrive's is in push-relay/.
    */
   endpoint: string;
   /** Base64 P-256 ECDH public key the server encrypts payloads to. */
@@ -92,6 +90,9 @@ export async function createPushSubscription(
         p256dh: options.p256dh,
         auth: options.auth,
       },
+      // Ask for the published Web Push encryption. Servers before 4.4 ignore
+      // this and send the older draft, which Thrive can also read.
+      standard: true,
     },
     data: {
       alerts: alertsToBody(options.alerts),

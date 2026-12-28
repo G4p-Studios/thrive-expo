@@ -9,6 +9,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.galaxia.thrive",
+      "appleTeamId": "TV56588MZK",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -40,6 +41,7 @@
       "bundler": "metro"
     },
     "plugins": [
+      "@bacons/apple-targets",
       "expo-font",
       "expo-router",
       "expo-web-browser",
@@ -89,6 +91,7 @@
       "reactCompiler": true
     },
     "extra": {
+      "pushRelayUrl": "https://thrive-push-relay.vercel.app",
       "router": {},
       "eas": {
         "projectId": "9d5728ff-39cf-4a13-b2c9-ee060e515a37"

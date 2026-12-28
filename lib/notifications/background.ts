@@ -10,8 +10,8 @@ export const NOTIFICATION_TASK = 'thrive-notification-check';
  * This is a *request*, not a schedule. Android will not run it more often than
  * every 15 minutes, and iOS decides for itself based on how the person uses the
  * app — it may be far less often, and never while the device is low on battery.
- * Notifications from this route are therefore delayed, not instant; only a push
- * relay can make them immediate.
+ * Notifications from this route are therefore delayed, not instant, so it is
+ * only used where push isn't available. See push.ts.
  */
 const INTERVAL_MINUTES = 15;
 

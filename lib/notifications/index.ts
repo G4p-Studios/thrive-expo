@@ -12,6 +12,12 @@ export { registerChannels, channelId, CHANNEL_VERSION, type ChannelKey } from '.
 export { checkForNewNotifications } from './poller';
 
 export {
+  updateNotificationDelivery,
+  stopNotificationDelivery,
+  type PushState,
+} from './push';
+
+export {
   registerBackgroundCheck,
   unregisterBackgroundCheck,
   NOTIFICATION_TASK,

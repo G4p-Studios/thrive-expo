@@ -2,6 +2,7 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const tseslint = require('@typescript-eslint/eslint-plugin');
+const globals = require('globals');
 
 module.exports = defineConfig([
   ...expoConfig,
@@ -39,5 +40,10 @@ module.exports = defineConfig([
       'no-var': 'off',
       'no-useless-escape': 'off',
     },
+  },
+  {
+    // A server function, not part of the app.
+    files: ['push-relay/**/*.js'],
+    languageOptions: { globals: globals.node },
   },
 ]);

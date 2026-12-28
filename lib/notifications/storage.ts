@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 const KEYS = {
   LAST_SEEN: 'thrive_last_seen_notification',
   PREFERENCES: 'thrive_notification_preferences',
+  PUSH_ACTIVE: 'thrive_push_active',
 } as const;
 
 async function getItem(key: string): Promise<string | null> {
@@ -38,6 +39,21 @@ export async function getLastSeenNotificationId(): Promise<string | null> {
 
 export async function setLastSeenNotificationId(id: string): Promise<void> {
   await setItem(KEYS.LAST_SEEN, id);
+}
+
+/**
+ * Whether the server is pushing notifications to this phone. While it is,
+ * Thrive must not also raise its own, or each would appear twice.
+ */
+export async function isPushActive(): Promise<boolean> {
+  return (await getItem(KEYS.PUSH_ACTIVE)) === 'true';
+}
+
+export async function setPushActive(active: boolean): Promise<void> {
+  // Nothing was tracked while push was on, so make the next check start afresh
+  // rather than announce everything that push already delivered.
+  if (!active && (await isPushActive())) await setItem(KEYS.LAST_SEEN, '');
+  await setItem(KEYS.PUSH_ACTIVE, String(active));
 }
 
 export interface NotificationPreferences {

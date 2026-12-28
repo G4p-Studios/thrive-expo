@@ -18,10 +18,10 @@ import {
   setNotificationPreferences,
   getPermissionState,
   requestNotificationPermission,
-  registerBackgroundCheck,
-  unregisterBackgroundCheck,
+  updateNotificationDelivery,
   type NotificationPreferences,
   type PermissionState,
+  type PushState,
 } from '@/lib/notifications';
 
 const TYPES: { key: string; label: string; hint: string }[] = [
@@ -35,6 +35,18 @@ const TYPES: { key: string; label: string; hint: string }[] = [
   { key: 'status', label: 'New posts', hint: 'Somebody you have notifications on for posts' },
 ];
 
+/** Being straight about how quickly notifications will arrive. */
+function describeDelivery(pushState: PushState | null): string {
+  switch (pushState) {
+    case 'active':
+      return 'Notifications arrive as they happen. They are encrypted on the way, so only your phone can read them.';
+    case 'failed':
+      return 'Thrive could not turn on instant notifications, and will keep trying. Until then it checks while it is open, and every so often in the background, so some can be a few minutes late.';
+    default:
+      return 'Thrive checks for notifications while it is open, and every so often in the background. Because of that, ones that arrive while the app is closed can be a few minutes late.';
+  }
+}
+
 export default function NotificationSettingsScreen() {
   const colorScheme = useColorScheme();
   const theme = colorScheme === 'dark' ? colors.dark : colors.light;
@@ -43,6 +55,7 @@ export default function NotificationSettingsScreen() {
   const [permission, setPermission] = useState<PermissionState>('undetermined');
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState(false);
+  const [pushState, setPushState] = useState<PushState | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +69,9 @@ export default function NotificationSettingsScreen() {
       setPreferences(prefs);
       setPermission(state);
       setLoading(false);
+
+      const delivery = await updateNotificationDelivery();
+      if (!cancelled) setPushState(delivery);
     })();
 
     return () => {
@@ -67,9 +83,7 @@ export default function NotificationSettingsScreen() {
     setPreferences(next);
     await setNotificationPreferences(next);
 
-    // Stop asking the system to wake us if notifications are off entirely.
-    if (next.enabled) await registerBackgroundCheck();
-    else await unregisterBackgroundCheck();
+    setPushState(await updateNotificationDelivery());
   }, []);
 
   const handleEnable = useCallback(async () => {
@@ -101,7 +115,6 @@ export default function NotificationSettingsScreen() {
       <Stack.Screen options={{ title: 'Notifications', headerShown: true, headerBackTitle: 'Back' }} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Being straight about what these are and are not */}
         <View style={[styles.notice, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <IconSymbol
             ios_icon_name="info.circle"
@@ -111,8 +124,7 @@ export default function NotificationSettingsScreen() {
             accessible={false}
           />
           <Text style={[styles.noticeText, { color: theme.textSecondary }]}>
-            Thrive checks for notifications while it is open, and every so often in the background.
-            Because of that, ones that arrive while the app is closed can be a few minutes late.
+            {describeDelivery(pushState)}
           </Text>
         </View>
 

@@ -15,6 +15,12 @@ const getAppName = () => {
   return "Thrive";
 };
 
+/**
+ * A keychain group shared with the notification extension, which reads the
+ * decryption key from it. It is named after the extension; see targets/push.
+ */
+const getPushKeychainGroup = (teamId?: string) => `${teamId}.${getUniqueIdentifier()}.push`;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: getAppName(),
@@ -22,6 +28,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     ...config.ios,
     bundleIdentifier: getUniqueIdentifier(),
+    entitlements: {
+      ...config.ios?.entitlements,
+      "keychain-access-groups": [
+        // New items go to the first group listed. Keeping the app's own there
+        // leaves the sign-in details where they have always been.
+        `${config.ios?.appleTeamId}.${getUniqueIdentifier()}`,
+        getPushKeychainGroup(config.ios?.appleTeamId),
+      ],
+    },
+    infoPlist: {
+      ...config.ios?.infoPlist,
+      ThrivePushKeychainGroup: getPushKeychainGroup(config.ios?.appleTeamId),
+    },
   },
   android: {
     ...config.android,

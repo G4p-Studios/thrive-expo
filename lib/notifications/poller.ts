@@ -8,6 +8,7 @@ import {
   getLastSeenNotificationId,
   setLastSeenNotificationId,
   getNotificationPreferences,
+  isPushActive,
 } from './storage';
 
 /** Never raise more than this many at once, however long the app was closed. */
@@ -86,15 +87,15 @@ function describe(notification: MastodonNotification): { title: string; body: st
 /**
  * Check for new Mastodon notifications and raise a local one for each.
  *
- * Mastodon delivers notifications over Web Push, which needs a relay server to
- * reach APNs or FCM — see lib/mastodon/endpoints/push.ts. Until one exists,
- * this poll is what makes notifications appear: promptly while the app is open,
- * and on the operating system's schedule in the background.
+ * Only for when push isn't available — see push.ts. This poll is then what makes
+ * notifications appear: promptly while the app is open, and on the operating
+ * system's schedule in the background.
  *
  * @returns how many notifications were raised.
  */
 export async function checkForNewNotifications(): Promise<number> {
   if (!(await isAuthenticated())) return 0;
+  if (await isPushActive()) return 0;
 
   const preferences = await getNotificationPreferences();
   if (!preferences.enabled) return 0;

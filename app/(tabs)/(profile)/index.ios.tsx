@@ -17,6 +17,7 @@ import { colors } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { MastodonAccount } from '@/types/mastodon';
 import { verifyCredentials, signOut, getAccountCache, getInstanceUrl } from '@/lib/mastodon';
+import { stopNotificationDelivery } from '@/lib/notifications';
 
 function resolveImageSource(source: string | number | ImageSourcePropType | undefined): ImageSourcePropType {
   if (!source) return { uri: '' };
@@ -85,6 +86,8 @@ export default function ProfileScreen() {
 
     try {
       console.log('Signing out...');
+      // Needs the access token, so it has to come first.
+      await stopNotificationDelivery();
       await signOut();
       console.log('Local auth data cleared');
     } catch (error: any) {
