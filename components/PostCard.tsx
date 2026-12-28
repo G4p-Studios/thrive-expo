@@ -12,9 +12,7 @@ import {
   Linking,
   AccessibilityInfo,
   ActivityIndicator,
-  LayoutChangeEvent,
   Platform,
-  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
@@ -31,6 +29,7 @@ import MediaPlayer from '@/components/MediaPlayer';
 import EmojiText, { stripEmojiColons } from '@/components/EmojiText';
 import ActionSheet from '@/components/ActionSheet';
 import { playInAppSound } from '@/lib/notifications';
+import { VisibleAccessibilityFrameView } from '@/modules/accessibility-focus';
 
 // Helper to resolve image sources
 function resolveImageSource(source: string | number | ImageSourcePropType | undefined): ImageSourcePropType {
@@ -421,11 +420,6 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     }
 
     switch (action) {
-      // Sent by VoiceOver's double-tap to the iOS focus area (see below),
-      // which doesn't take touches itself.
-      case 'activate':
-        handlePress();
-        break;
       case 'reply':
         handleReply();
         break;
@@ -457,31 +451,20 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
         handleShare();
         break;
     }
-  }, [handlePress, handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
+  }, [handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
 
   // VoiceOver can't move past an element taller than the visible screen: on a
   // long post the next swipe leaves the list for the tab bar. So on iOS the
-  // post's VoiceOver element is an overlay covering at most the top 60% of
-  // the screen's height. That stays clear of the header and tab bar, which
-  // take up about a quarter of the screen, while keeping the stretch that
-  // touch exploration finds empty on a long post as short as possible. It still reads the whole post and takes the same
-  // actions, but VoiceOver can always fit it on screen and scroll on to the
-  // next post. Short posts are covered completely, as before.
-  const splitFocus = Platform.OS === 'ios';
-  const { height: windowHeight } = useWindowDimensions();
-  const [cardHeight, setCardHeight] = useState(0);
-  const handleCardLayout = useCallback((event: LayoutChangeEvent) => {
-    setCardHeight(event.nativeEvent.layout.height);
-  }, []);
-  const focusAreaHeight = Math.min(cardHeight, Math.round(windowHeight * 0.6));
+  // post's VoiceOver element is a native overlay that covers the whole card
+  // but only ever reports the part of it that is on screen. Any visible part
+  // of the post can be touched, and swiping carries on to the next one.
+  const usesOverlay = Platform.OS === 'ios';
 
   const cardAccessibilityProps = {
     accessible: true,
     accessibilityRole: 'button' as const,
     accessibilityLabel,
-    accessibilityActions: splitFocus
-      ? [{ name: 'activate' }, ...accessibilityActions]
-      : accessibilityActions,
+    accessibilityActions,
     onAccessibilityAction,
   };
 
@@ -494,13 +477,13 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
       onPress={handlePress}
       activeOpacity={0.7}
       style={[styles.container, { backgroundColor: theme.card, borderColor: theme.border }]}
-      {...(splitFocus
-        ? { accessible: false, onLayout: handleCardLayout }
+      {...(usesOverlay
+        ? { accessible: false }
         : { ...cardAccessibilityProps, importantForAccessibility: 'yes' as const })}
     >
       {/* On iOS the overlay below speaks for the whole card, so the content
           itself is hidden from VoiceOver. */}
-      <View accessibilityElementsHidden={splitFocus}>
+      <View accessibilityElementsHidden={usesOverlay}>
       {/* Boost Indicator */}
       {isBoost && (
         <View
@@ -923,11 +906,13 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
       </View>
       </View>
 
-      {splitFocus && (
-        <View
+      {/* It takes no touches, so VoiceOver's double-tap needs its own handler. */}
+      {usesOverlay && (
+        <VisibleAccessibilityFrameView
           pointerEvents="none"
-          style={[styles.focusArea, { height: focusAreaHeight }]}
+          style={StyleSheet.absoluteFill}
           {...cardAccessibilityProps}
+          onAccessibilityTap={handlePress}
         />
       )}
 
@@ -1120,12 +1105,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 8,
     borderWidth: 1,
-  },
-  focusArea: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
   },
   boostIndicator: {
     flexDirection: 'row',

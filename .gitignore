@@ -30,8 +30,11 @@ yarn-error.*
 
 .natively/
 
-android/
-ios/
+/android/
+/ios/
+
+# Screen reader test recordings
+/a11y-run/
 
 claude.md
 pnpm-lock.yaml
