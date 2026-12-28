@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import {
+  AccessibilityInfo,
   View,
   Text,
   StyleSheet,
@@ -35,6 +36,9 @@ import {
   getPreferences,
   stripHtml,
   joinSpokenParts,
+  schedulePost,
+  isScheduleTimeValid,
+  formatDateTime,
 } from '@/lib/mastodon';
 import type { PostVisibility } from '@/lib/mastodon';
 import {
@@ -42,6 +46,7 @@ import {
   MastodonMediaAttachment,
   MastodonPost,
 } from '@/types/mastodon';
+import ScheduleModal from '@/components/ScheduleModal';
 import AudioRecorder from '@/components/AudioRecorder';
 import { playInAppSound } from '@/lib/notifications';
 
@@ -133,6 +138,10 @@ export default function ComposeModal({
   const [cwEnabled, setCwEnabled] = useState(false);
   const [spoilerText, setSpoilerText] = useState('');
   const [markSensitive, setMarkSensitive] = useState(false);
+
+  // When to send it, or null for straight away.
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
+  const [schedulePickerOpen, setSchedulePickerOpen] = useState(false);
 
   // Alt text editor: index of the attachment being described, or null.
   const [altTargetIndex, setAltTargetIndex] = useState<number | null>(null);
@@ -312,6 +321,8 @@ export default function ComposeModal({
     setAltError('');
     setVisibility('public');
     setVisibilityPickerOpen(false);
+    setScheduledAt(null);
+    setSchedulePickerOpen(false);
     setOriginalMediaIds([]);
     idempotencyKeyRef.current = null;
   };
@@ -328,6 +339,11 @@ export default function ComposeModal({
       return;
     }
 
+    if (scheduledAt && !isScheduleTimeValid(scheduledAt, Date.now())) {
+      setError('The scheduled time has to be at least 5 minutes from now');
+      return;
+    }
+
     // Generated once and reused, so re-tapping Post after a timeout resolves to
     // the same status server-side instead of creating a second one.
     if (!idempotencyKeyRef.current) {
@@ -341,7 +357,7 @@ export default function ComposeModal({
         ? mediaAttachments.map(m => m.id)
         : undefined;
 
-      await onSubmit(content, {
+      const submission: ComposeSubmission = {
         mediaIds,
         // Always a string: an edit that empties this must clear the warning.
         spoilerText: trimmedSpoiler,
@@ -354,9 +370,22 @@ export default function ComposeModal({
         // A quote cannot be added to a post after the fact, so this is only
         // ever sent when creating one.
         quotedStatusId: editingPost ? undefined : quotingPost?.id,
-      });
+      };
 
-      playInAppSound(replyToPost ? 'sendReply' : 'sendPost');
+      if (scheduledAt) {
+        // Handled here rather than by each screen: nothing has been posted yet,
+        // so there is nothing for them to show or refresh.
+        await schedulePost(content, scheduledAt, {
+          inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+          ...submission,
+        });
+        AccessibilityInfo.announceForAccessibility(
+          `Scheduled for ${formatDateTime(scheduledAt)}. Find it under Scheduled Posts in the Me tab.`
+        );
+      } else {
+        await onSubmit(content, submission);
+        playInAppSound(replyToPost ? 'sendReply' : 'sendPost');
+      }
       resetComposer();
       onClose();
     } catch (error: any) {
@@ -525,7 +554,7 @@ export default function ComposeModal({
       ? `Reply to @${getReplyTarget(replyToPost).account.acct}`
       : 'New Post';
 
-  const submitLabel = editingPost ? 'Save' : 'Post';
+  const submitLabel = editingPost ? 'Save' : scheduledAt ? 'Schedule' : 'Post';
   const activeVisibility =
     VISIBILITY_OPTIONS.find(o => o.value === visibility) ?? VISIBILITY_OPTIONS[0];
 
@@ -573,7 +602,9 @@ export default function ComposeModal({
             accessibilityHint={
               editingPost
                 ? 'Double tap to save your changes'
-                : 'Double tap to publish your post'
+                : scheduledAt
+                  ? `Double tap to send this on ${formatDateTime(scheduledAt)}`
+                  : 'Double tap to publish your post'
             }
             accessibilityState={{ disabled: !canSubmit }}
           >
@@ -869,6 +900,28 @@ export default function ComposeModal({
                 />
               </TouchableOpacity>
             )}
+            {!editingPost && (
+              <TouchableOpacity
+                onPress={() => setSchedulePickerOpen(true)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  scheduledAt ? `Scheduled for ${formatDateTime(scheduledAt)}` : 'Send later'
+                }
+                accessibilityHint={
+                  scheduledAt
+                    ? 'Double tap to change the time'
+                    : 'Double tap to choose when this goes out'
+                }
+              >
+                <IconSymbol
+                  ios_icon_name="clock"
+                  android_material_icon_name="schedule"
+                  size={24}
+                  color={scheduledAt ? theme.primary : theme.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
           </View>
           <Text
             style={[
@@ -892,6 +945,21 @@ export default function ComposeModal({
         onClose={() => setAudioRecorderVisible(false)}
         onRecordingComplete={handleAudioRecorded}
       />
+
+      {schedulePickerOpen && (
+        <ScheduleModal
+          value={scheduledAt}
+          onChoose={date => {
+            setScheduledAt(date);
+            setSchedulePickerOpen(false);
+          }}
+          onRemove={() => {
+            setScheduledAt(null);
+            setSchedulePickerOpen(false);
+          }}
+          onClose={() => setSchedulePickerOpen(false)}
+        />
+      )}
 
       {/* Audience picker */}
       <Modal
