@@ -16,7 +16,7 @@ import { colors } from '@/styles/commonStyles';
 import PostCard from '@/components/PostCard';
 import CollectionRow from '@/components/CollectionRow';
 import ReportModal from '@/components/ReportModal';
-import ActionSheet from '@/components/ActionSheet';
+import MenuButton from '@/components/MenuButton';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   getAccount,
@@ -78,7 +78,6 @@ export default function AccountScreen() {
   const [currentAccountId, setCurrentAccountId] = useState<string | undefined>(undefined);
   const [instanceHost, setInstanceHost] = useState('');
   const [reportVisible, setReportVisible] = useState(false);
-  const [menuVisible, setMenuVisible] = useState(false);
   const [confirming, setConfirming] = useState<PendingAction>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [errorModalVisible, setErrorModalVisible] = useState(false);
@@ -511,23 +510,69 @@ export default function AccountScreen() {
 
               {/* Mute, block and report live behind a menu — none of them
                   should be one stray tap away from Follow. */}
-              <TouchableOpacity
-                style={[styles.iconButton, { borderColor: theme.border }]}
-                onPress={() => setMenuVisible(true)}
-                disabled={busy}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="More actions"
-                accessibilityHint="Double tap for options including muting, blocking and reporting"
-              >
-                <IconSymbol
-                  ios_icon_name="ellipsis"
-                  android_material_icon_name="more-horiz"
+              <View style={[styles.iconButton, { borderColor: theme.border }]}>
+                <MenuButton
+                  label="More actions"
+                  ios="ellipsis"
+                  android="more-horiz"
                   size={20}
                   color={theme.textSecondary}
-                  accessible={false}
+                  disabled={busy}
+                  items={[
+                    {
+                      key: 'mute',
+                      label: relationship?.muting ? 'Unmute' : 'Mute',
+                      hint: relationship?.muting
+                        ? 'See their posts in your timelines again'
+                        : 'Hide their posts from your timelines. They are not told.',
+                      ios: relationship?.muting ? 'speaker.wave.2' : 'speaker.slash',
+                      android: relationship?.muting ? 'volume-up' : 'volume-off',
+                      onPress: () => (relationship?.muting ? handleToggleMute() : setConfirming('mute')),
+                    },
+                    {
+                      key: 'block',
+                      label: relationship?.blocking ? 'Unblock' : 'Block',
+                      hint: relationship?.blocking
+                        ? 'Allow them to follow you and see your posts again'
+                        : 'Stop them following you or seeing your posts',
+                      ios: relationship?.blocking ? 'hand.raised.slash' : 'hand.raised',
+                      android: relationship?.blocking ? 'check-circle' : 'block',
+                      destructive: !relationship?.blocking,
+                      onPress: () => (relationship?.blocking ? handleToggleBlock() : setConfirming('block')),
+                    },
+                    {
+                      key: 'report',
+                      label: 'Report account',
+                      hint: 'Send this account to the moderators for review',
+                      ios: 'flag',
+                      android: 'flag',
+                      destructive: true,
+                      onPress: () => setReportVisible(true),
+                    },
+                    // Only offered for accounts on another server.
+                    ...(accountDomain
+                      ? [
+                          {
+                            key: 'domain',
+                            label: relationship?.domainBlocking
+                              ? `Unblock ${accountDomain}`
+                              : `Block ${accountDomain}`,
+                            hint: relationship?.domainBlocking
+                              ? 'See this server again'
+                              : `Hide everyone on ${accountDomain}, not just this account`,
+                            ios: 'server.rack',
+                            android: 'dns',
+                            destructive: !relationship?.domainBlocking,
+                            onPress: () =>
+                              relationship?.domainBlocking
+                                ? handleToggleDomainBlock()
+                                : setConfirming('domain'),
+                          },
+                        ]
+                      : []),
+                  ]}
                 />
-              </TouchableOpacity>
+              </View>
             </View>
           )}
 
@@ -649,65 +694,6 @@ export default function AccountScreen() {
             </Text>
           </View>
         }
-      />
-
-      <ActionSheet
-        visible={menuVisible}
-        onClose={() => setMenuVisible(false)}
-        title={account ? `@${account.acct}` : undefined}
-        items={[
-          {
-            key: 'mute',
-            label: relationship?.muting ? 'Unmute' : 'Mute',
-            hint: relationship?.muting
-              ? 'See their posts in your timelines again'
-              : 'Hide their posts from your timelines. They are not told.',
-            ios: relationship?.muting ? 'speaker.wave.2' : 'speaker.slash',
-            android: relationship?.muting ? 'volume-up' : 'volume-off',
-            onPress: () => (relationship?.muting ? handleToggleMute() : setConfirming('mute')),
-          },
-          {
-            key: 'block',
-            label: relationship?.blocking ? 'Unblock' : 'Block',
-            hint: relationship?.blocking
-              ? 'Allow them to follow you and see your posts again'
-              : 'Stop them following you or seeing your posts',
-            ios: relationship?.blocking ? 'hand.raised.slash' : 'hand.raised',
-            android: relationship?.blocking ? 'check-circle' : 'block',
-            destructive: !relationship?.blocking,
-            onPress: () => (relationship?.blocking ? handleToggleBlock() : setConfirming('block')),
-          },
-          {
-            key: 'report',
-            label: 'Report account',
-            hint: 'Send this account to the moderators for review',
-            ios: 'flag',
-            android: 'flag',
-            destructive: true,
-            onPress: () => setReportVisible(true),
-          },
-          // Only offered for accounts on another server.
-          ...(accountDomain
-            ? [
-                {
-                  key: 'domain',
-                  label: relationship?.domainBlocking
-                    ? `Unblock ${accountDomain}`
-                    : `Block ${accountDomain}`,
-                  hint: relationship?.domainBlocking
-                    ? 'See this server again'
-                    : `Hide everyone on ${accountDomain}, not just this account`,
-                  ios: 'server.rack',
-                  android: 'dns',
-                  destructive: !relationship?.domainBlocking,
-                  onPress: () =>
-                    relationship?.domainBlocking
-                      ? handleToggleDomainBlock()
-                      : setConfirming('domain'),
-                },
-              ]
-            : []),
-        ]}
       />
 
       {account && (

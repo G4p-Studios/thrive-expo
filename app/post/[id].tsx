@@ -17,8 +17,9 @@ import { colors } from '@/styles/commonStyles';
 import ComposeModal, { ComposeSubmission } from '@/components/ComposeModal';
 import PostCard from '@/components/PostCard';
 import ReportModal from '@/components/ReportModal';
-import ActionSheet from '@/components/ActionSheet';
 import ConfirmModal from '@/components/ConfirmModal';
+import MenuButton from '@/components/MenuButton';
+import type { MenuItem } from '@/components/menu';
 import {
   getReplyTarget,
   getAccountCache,
@@ -74,7 +75,6 @@ export default function PostDetailScreen() {
   }, []);
   const [currentAccountId, setCurrentAccountId] = useState<string | undefined>(undefined);
   const [reportTarget, setReportTarget] = useState<MastodonPost | undefined>(undefined);
-  const [menuTargetId, setMenuTargetId] = useState<string | undefined>(undefined);
   const [deletingId, setDeletingId] = useState<string | undefined>(undefined);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [translations, setTranslations] = useState<Record<string, MastodonTranslation>>({});
@@ -283,11 +283,109 @@ export default function PostDetailScreen() {
     }
   }, [id, router]);
 
-  const renderItem = useCallback(({ item }: { item: ThreadItem }) => {
-    // Only our own posts can be edited, and boosts are edited at the source.
-    const canEdit =
-      !!currentAccountId && !item.post.reblog && item.post.account.id === currentAccountId;
+  const menuItemsFor = (menuPost: MastodonPost): MenuItem[] => {
+    const menuIsOwn =
+      !!currentAccountId && !menuPost.reblog && menuPost.account.id === currentAccountId;
 
+    return [
+      // Offered for anything not already translated; servers without a
+      // translation service answer 404, which is surfaced as a message.
+      ...(translations[menuPost.id]
+        ? []
+        : [
+            {
+              key: 'translate',
+              label: 'Translate',
+              hint: 'Show this post in your own language',
+              ios: 'character.bubble',
+              android: 'translate',
+              onPress: () => handleTranslate(menuPost.id),
+            },
+          ]),
+      ...(menuPost.favouritesCount > 0
+        ? [
+            {
+              key: 'liked-by',
+              label: 'Who liked this',
+              ios: 'heart',
+              android: 'favorite-border',
+              onPress: () => router.push(`/accounts/liked-by?id=${menuPost.id}` as any),
+            },
+          ]
+        : []),
+      ...(menuPost.reblogsCount > 0
+        ? [
+            {
+              key: 'boosted-by',
+              label: 'Who boosted this',
+              ios: 'arrow.2.squarepath',
+              android: 'repeat',
+              onPress: () => router.push(`/accounts/boosted-by?id=${menuPost.id}` as any),
+            },
+          ]
+        : []),
+      ...(menuPost.editedAt
+        ? [
+            {
+              key: 'history',
+              label: 'Edit history',
+              hint: 'See what this post used to say',
+              ios: 'clock.arrow.circlepath',
+              android: 'history',
+              onPress: () => router.push(`/post-history/${menuPost.id}` as any),
+            },
+          ]
+        : []),
+      // Mastodon only pins posts that anyone, or all your followers, can see.
+      ...(menuIsOwn && menuPost.visibility !== 'direct'
+        ? [
+            {
+              key: 'pin',
+              label: menuPost.pinned ? 'Unpin from profile' : 'Pin to profile',
+              hint: menuPost.pinned
+                ? 'Take this post off the top of your profile'
+                : 'Keep this post at the top of your profile',
+              ios: menuPost.pinned ? 'pin.slash' : 'pin',
+              android: 'push-pin',
+              onPress: () => handleTogglePin(menuPost),
+            },
+          ]
+        : []),
+      ...(menuIsOwn
+        ? [
+            {
+              key: 'edit',
+              label: 'Edit post',
+              hint: 'Change the text or content warning',
+              ios: 'pencil',
+              android: 'edit',
+              onPress: () => handleEdit(menuPost.id),
+            },
+            {
+              key: 'delete',
+              label: 'Delete post',
+              hint: 'Remove this post for good',
+              ios: 'trash',
+              android: 'delete',
+              destructive: true,
+              onPress: () => setDeletingId(menuPost.id),
+            },
+          ]
+        : [
+            {
+              key: 'report',
+              label: 'Report post',
+              hint: 'Send this post to the moderators for review',
+              ios: 'flag',
+              android: 'flag',
+              destructive: true,
+              onPress: () => handleReport(menuPost.id),
+            },
+          ]),
+    ];
+  };
+
+  const renderItem = ({ item }: { item: ThreadItem }) => {
     return (
       <View style={item.isMain ? [styles.mainPost, { borderLeftColor: theme.primary }] : undefined}>
         <PostCard
@@ -305,135 +403,22 @@ export default function PostDetailScreen() {
             away from reply and boost. */}
         {currentAccountId && (
           <View style={styles.ownerActions}>
-            <TouchableOpacity
-              style={[styles.smallButton, { borderColor: theme.border }]}
-              onPress={() => setMenuTargetId(item.post.id)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="More actions"
-              accessibilityHint={
-                canEdit
-                  ? 'Double tap for options including editing, pinning or deleting this post'
-                  : 'Double tap for options including reporting this post'
-              }
-            >
-              <IconSymbol
-                ios_icon_name="ellipsis"
-                android_material_icon_name="more-horiz"
+            <View style={[styles.smallButton, { borderColor: theme.border }]}>
+              <MenuButton
+                label="More actions"
+                text="More"
+                ios="ellipsis"
+                android="more-horiz"
                 size={16}
                 color={theme.textSecondary}
-                accessible={false}
+                items={menuItemsFor(item.post)}
               />
-              <Text style={[styles.smallButtonText, { color: theme.textSecondary }]}>More</Text>
-            </TouchableOpacity>
+            </View>
           </View>
         )}
       </View>
     );
-  }, [handleReply, handleReblog, handleFavourite, handleBookmark, quoteSupported, handleQuote, handlePostPress, currentAccountId, translations, theme.primary, theme.border, theme.textSecondary]);
-
-  const menuPost = threadItems.find(i => i.post.id === menuTargetId)?.post;
-  const menuIsOwn =
-    !!menuPost && !!currentAccountId && !menuPost.reblog && menuPost.account.id === currentAccountId;
-
-  const menuItems = menuPost
-    ? [
-        // Offered for anything not already translated; servers without a
-        // translation service answer 404, which is surfaced as a message.
-        ...(translations[menuPost.id]
-          ? []
-          : [
-              {
-                key: 'translate',
-                label: 'Translate',
-                hint: 'Show this post in your own language',
-                ios: 'character.bubble',
-                android: 'translate',
-                onPress: () => handleTranslate(menuPost.id),
-              },
-            ]),
-        ...(menuPost.favouritesCount > 0
-          ? [
-              {
-                key: 'liked-by',
-                label: 'Who liked this',
-                ios: 'heart',
-                android: 'favorite-border',
-                onPress: () => router.push(`/accounts/liked-by?id=${menuPost.id}` as any),
-              },
-            ]
-          : []),
-        ...(menuPost.reblogsCount > 0
-          ? [
-              {
-                key: 'boosted-by',
-                label: 'Who boosted this',
-                ios: 'arrow.2.squarepath',
-                android: 'repeat',
-                onPress: () => router.push(`/accounts/boosted-by?id=${menuPost.id}` as any),
-              },
-            ]
-          : []),
-        ...(menuPost.editedAt
-          ? [
-              {
-                key: 'history',
-                label: 'Edit history',
-                hint: 'See what this post used to say',
-                ios: 'clock.arrow.circlepath',
-                android: 'history',
-                onPress: () => router.push(`/post-history/${menuPost.id}` as any),
-              },
-            ]
-          : []),
-        // Mastodon only pins posts that anyone, or all your followers, can see.
-        ...(menuIsOwn && menuPost.visibility !== 'direct'
-          ? [
-              {
-                key: 'pin',
-                label: menuPost.pinned ? 'Unpin from profile' : 'Pin to profile',
-                hint: menuPost.pinned
-                  ? 'Take this post off the top of your profile'
-                  : 'Keep this post at the top of your profile',
-                ios: menuPost.pinned ? 'pin.slash' : 'pin',
-                android: 'push-pin',
-                onPress: () => handleTogglePin(menuPost),
-              },
-            ]
-          : []),
-        ...(menuIsOwn
-          ? [
-              {
-                key: 'edit',
-                label: 'Edit post',
-                hint: 'Change the text or content warning',
-                ios: 'pencil',
-                android: 'edit',
-                onPress: () => handleEdit(menuPost.id),
-              },
-              {
-                key: 'delete',
-                label: 'Delete post',
-                hint: 'Remove this post for good',
-                ios: 'trash',
-                android: 'delete',
-                destructive: true,
-                onPress: () => setDeletingId(menuPost.id),
-              },
-            ]
-          : [
-              {
-                key: 'report',
-                label: 'Report post',
-                hint: 'Send this post to the moderators for review',
-                ios: 'flag',
-                android: 'flag',
-                destructive: true,
-                onPress: () => handleReport(menuPost.id),
-              },
-            ]),
-      ]
-    : [];
+  };
 
   if (loading) {
     return (
@@ -498,13 +483,6 @@ export default function PostDetailScreen() {
         replyToPost={replyToPost}
         quotingPost={quotingPost}
         editingPost={editingPost}
-      />
-
-      <ActionSheet
-        visible={!!menuTargetId}
-        onClose={() => setMenuTargetId(undefined)}
-        title={menuIsOwn ? 'Your post' : `Post by @${menuPost?.account.acct ?? ''}`}
-        items={menuItems}
       />
 
       <ConfirmModal
@@ -593,10 +571,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderRadius: 14,
-  },
-  smallButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   emptyContainer: {
     flex: 1,

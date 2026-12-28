@@ -60,7 +60,7 @@ import type {
 } from '@/types/mastodon';
 import ActionSheet from '@/components/ActionSheet';
 import EmojiPicker from '@/components/EmojiPicker';
-import OptionSheet from '@/components/OptionSheet';
+import MenuButton from '@/components/MenuButton';
 import PollEditor, { NEW_POLL, pollProblem } from '@/components/PollEditor';
 import ScheduleModal from '@/components/ScheduleModal';
 import AudioRecorder from '@/components/AudioRecorder';
@@ -111,17 +111,6 @@ const QUOTE_POLICIES: { value: QuoteApprovalPolicy; label: string; hint: string 
   { value: 'followers', label: 'Followers only', hint: 'Only people who follow you can quote it' },
   { value: 'nobody', label: 'Just me', hint: 'Nobody else can quote it' },
 ];
-
-/**
- * Run something once a menu has finished closing. iOS won't open the camera, or
- * another sheet, on top of one that is on its way out.
- */
-function afterMenuCloses(run: () => void): void {
-  if (Platform.OS === 'ios') setTimeout(run, 400);
-  else run();
-}
-
-type OpenSheet = 'media' | 'audience' | 'options' | 'language' | 'quotes' | 'emoji' | 'leave' | null;
 
 const VISIBILITY_OPTIONS: {
   value: PostVisibility;
@@ -201,9 +190,9 @@ export default function ComposeModal({
 
   const [poll, setPoll] = useState<PollInput | null>(null);
 
-  // Which of the composer's menus is open. Only one ever is.
-  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const closeSheet = () => setOpenSheet(null);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  /** Asking whether to keep a draft. */
+  const [leaving, setLeaving] = useState(false);
 
   // Where the cursor is, to know what is being typed.
   const [cursor, setCursor] = useState(0);
@@ -242,6 +231,10 @@ export default function ComposeModal({
   const invalidateIdempotencyKey = () => {
     idempotencyKeyRef.current = null;
   };
+
+  React.useEffect(() => {
+    idempotencyKeyRef.current = null;
+  }, [visibility, language, quotePolicy]);
 
   const handleContentChange = (text: string) => {
     invalidateIdempotencyKey();
@@ -447,7 +440,8 @@ export default function ComposeModal({
     setAltDraft('');
     setAltError('');
     setVisibility('public');
-    setOpenSheet(null);
+    setEmojiPickerOpen(false);
+    setLeaving(false);
     setPoll(null);
     setLanguage(null);
     setQuotePolicy(null);
@@ -605,7 +599,7 @@ export default function ComposeModal({
         Object.keys(changedDescriptions).length > 0
       : mediaAttachments.length > 0;
     const hasWork = content.trim() !== openedWithRef.current.trim() || mediaChanged || !!poll;
-    if (hasWork) setOpenSheet('leave');
+    if (hasWork) setLeaving(true);
     else discard();
   };
 
@@ -1090,27 +1084,38 @@ export default function ComposeModal({
         {/* Footer */}
         <View style={[styles.footer, { borderTopColor: theme.border }]}>
           <View style={styles.footerLeft}>
-            <TouchableOpacity
-              onPress={() => setOpenSheet('media')}
+            <MenuButton
+              label="Add media"
+              hint={hasPoll ? 'A post with a poll can’t have media' : undefined}
+              ios="photo"
+              android="image"
+              color={theme.textSecondary}
               disabled={cannotAttach}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Add media"
-              accessibilityHint={
-                hasPoll
-                  ? 'A post with a poll can’t have media'
-                  : 'Double tap to choose photos, videos or audio, or use the camera'
-              }
-              accessibilityState={{ disabled: cannotAttach }}
-              style={cannotAttach ? styles.disabledButton : undefined}
-            >
-              <IconSymbol
-                ios_icon_name="photo"
-                android_material_icon_name="image"
-                size={24}
-                color={theme.textSecondary}
-              />
-            </TouchableOpacity>
+              items={[
+                {
+                  key: 'library',
+                  label: 'Photo and video library',
+                  hint: 'Choose one or more',
+                  ios: 'photo.on.rectangle',
+                  android: 'photo-library',
+                  onPress: handlePickFromLibrary,
+                },
+                {
+                  key: 'camera',
+                  label: 'Take a photo or video',
+                  ios: 'camera',
+                  android: 'photo-camera',
+                  onPress: handleUseCamera,
+                },
+                {
+                  key: 'audio',
+                  label: 'Audio file',
+                  ios: 'music.note',
+                  android: 'music-note',
+                  onPress: handlePickAudioFile,
+                },
+              ]}
+            />
             <TouchableOpacity
               onPress={() => setAudioRecorderVisible(true)}
               disabled={cannotAttach}
@@ -1166,20 +1171,21 @@ export default function ComposeModal({
             </TouchableOpacity>
             {/* A published post's audience is fixed, so this is hidden when editing. */}
             {!editingPost && (
-              <TouchableOpacity
-                onPress={() => setOpenSheet('audience')}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`Audience: ${activeVisibility.label}`}
-                accessibilityHint="Double tap to choose who can see this post"
-              >
-                <IconSymbol
-                  ios_icon_name={activeVisibility.ios}
-                  android_material_icon_name={activeVisibility.android}
-                  size={24}
-                  color={theme.textSecondary}
-                />
-              </TouchableOpacity>
+              <MenuButton
+                label={`Audience: ${activeVisibility.label}`}
+                ios={activeVisibility.ios}
+                android={activeVisibility.android}
+                color={theme.textSecondary}
+                items={VISIBILITY_OPTIONS.map(option => ({
+                  key: option.value,
+                  label: option.label,
+                  hint: option.hint,
+                  ios: option.ios,
+                  android: option.android,
+                  selected: option.value === visibility,
+                  onPress: () => setVisibility(option.value),
+                }))}
+              />
             )}
             {!editingPost && (
               <TouchableOpacity
@@ -1203,20 +1209,55 @@ export default function ComposeModal({
                 />
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              onPress={() => setOpenSheet('options')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="More options"
-              accessibilityHint="Double tap for language, custom emoji and who can quote this"
-            >
-              <IconSymbol
-                ios_icon_name="ellipsis"
-                android_material_icon_name="more-horiz"
-                size={24}
-                color={theme.textSecondary}
-              />
-            </TouchableOpacity>
+            <MenuButton
+              label="More options"
+              ios="ellipsis"
+              android="more-horiz"
+              color={theme.textSecondary}
+              items={[
+                {
+                  key: 'emoji',
+                  label: 'Insert custom emoji',
+                  hint: 'Your server’s own emoji',
+                  ios: 'face.smiling',
+                  android: 'emoji-emotions',
+                  onPress: () => setEmojiPickerOpen(true),
+                },
+                {
+                  key: 'language',
+                  label: `Language: ${languageLabel}`,
+                  hint: 'What this post is written in',
+                  ios: 'globe',
+                  android: 'language',
+                  items: [{ code: null, name: unsetLabel }, ...LANGUAGES].map(({ code, name }) => ({
+                    key: code ?? 'unset',
+                    label: name,
+                    selected: code === language,
+                    onPress: () => setLanguage(code),
+                  })),
+                },
+                ...(canChooseQuotes
+                  ? [
+                      {
+                        key: 'quotes',
+                        label: `Who can quote: ${quotePolicyLabel}`,
+                        ios: 'quote.bubble',
+                        android: 'format-quote',
+                        items: [
+                          { value: null, label: unsetLabel, hint: undefined },
+                          ...QUOTE_POLICIES,
+                        ].map(({ value, label, hint }) => ({
+                          key: value ?? 'unset',
+                          label,
+                          hint,
+                          selected: value === quotePolicy,
+                          onPress: () => setQuotePolicy(value),
+                        })),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </View>
           <Text
             style={[
@@ -1257,73 +1298,8 @@ export default function ComposeModal({
       )}
 
       <ActionSheet
-        visible={openSheet === 'media'}
-        onClose={closeSheet}
-        title="Add media"
-        items={[
-          {
-            key: 'library',
-            label: 'Photo and video library',
-            hint: 'Choose one or more',
-            ios: 'photo.on.rectangle',
-            android: 'photo-library',
-            onPress: () => afterMenuCloses(handlePickFromLibrary),
-          },
-          {
-            key: 'camera',
-            label: 'Take a photo or video',
-            ios: 'camera',
-            android: 'photo-camera',
-            onPress: () => afterMenuCloses(handleUseCamera),
-          },
-          {
-            key: 'audio',
-            label: 'Audio file',
-            ios: 'music.note',
-            android: 'music-note',
-            onPress: () => afterMenuCloses(handlePickAudioFile),
-          },
-        ]}
-      />
-
-      <ActionSheet
-        visible={openSheet === 'options'}
-        onClose={closeSheet}
-        title="More options"
-        items={[
-          {
-            key: 'emoji',
-            label: 'Insert custom emoji',
-            hint: 'Your server’s own emoji',
-            ios: 'face.smiling',
-            android: 'emoji-emotions',
-            onPress: () => afterMenuCloses(() => setOpenSheet('emoji')),
-          },
-          {
-            key: 'language',
-            label: `Language: ${languageLabel}`,
-            hint: 'What this post is written in',
-            ios: 'globe',
-            android: 'language',
-            onPress: () => afterMenuCloses(() => setOpenSheet('language')),
-          },
-          ...(canChooseQuotes
-            ? [
-                {
-                  key: 'quotes',
-                  label: `Who can quote: ${quotePolicyLabel}`,
-                  ios: 'quote.bubble',
-                  android: 'format-quote',
-                  onPress: () => afterMenuCloses(() => setOpenSheet('quotes')),
-                },
-              ]
-            : []),
-        ]}
-      />
-
-      <ActionSheet
-        visible={openSheet === 'leave'}
-        onClose={closeSheet}
+        visible={leaving}
+        onClose={() => setLeaving(false)}
         title={editingPost ? 'Discard your changes?' : 'Keep what you’ve written?'}
         items={[
           ...(editingPost
@@ -1339,7 +1315,7 @@ export default function ComposeModal({
                       : 'It comes back when you next open this',
                   ios: 'tray.and.arrow.down',
                   android: 'save',
-                  onPress: () => afterMenuCloses(handleSaveDraft),
+                  onPress: handleSaveDraft,
                 },
               ]),
           {
@@ -1348,61 +1324,19 @@ export default function ComposeModal({
             ios: 'trash',
             android: 'delete',
             destructive: true,
-            onPress: () => afterMenuCloses(discard),
+            onPress: discard,
           },
         ]}
       />
 
-      {openSheet === 'audience' && (
-        <OptionSheet
-          title="Who can see this?"
-          options={VISIBILITY_OPTIONS}
-          selected={visibility}
-          onSelect={value => {
-            invalidateIdempotencyKey();
-            setVisibility(value);
-          }}
-          onClose={closeSheet}
-        />
-      )}
-
-      {openSheet === 'language' && (
-        <OptionSheet
-          title="What language is this in?"
-          options={[
-            { value: null, label: unsetLabel },
-            ...LANGUAGES.map(({ code, name }) => ({ value: code, label: name })),
-          ]}
-          selected={language}
-          onSelect={value => {
-            invalidateIdempotencyKey();
-            setLanguage(value);
-          }}
-          onClose={closeSheet}
-        />
-      )}
-
-      {openSheet === 'quotes' && (
-        <OptionSheet
-          title="Who can quote this?"
-          options={[{ value: null, label: unsetLabel }, ...QUOTE_POLICIES]}
-          selected={quotePolicy}
-          onSelect={value => {
-            invalidateIdempotencyKey();
-            setQuotePolicy(value);
-          }}
-          onClose={closeSheet}
-        />
-      )}
-
-      {openSheet === 'emoji' && (
+      {emojiPickerOpen && (
         <EmojiPicker
           onPick={emoji => {
             // Mastodon only recognises an emoji with a space on either side.
             const before = cursor > 0 && !/\s/.test(content[cursor - 1] ?? ' ') ? ' ' : '';
             insertText(`${before}:${emoji.shortcode}: `, cursor, cursor);
           }}
-          onClose={closeSheet}
+          onClose={() => setEmojiPickerOpen(false)}
         />
       )}
 
@@ -1661,6 +1595,7 @@ const styles = StyleSheet.create({
   },
   footerLeft: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 16,
   },
   characterCount: {

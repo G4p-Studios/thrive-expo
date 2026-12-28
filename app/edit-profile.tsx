@@ -20,6 +20,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
+import ActionSheet from '@/components/ActionSheet';
 import { MastodonAccount } from '@/types/mastodon';
 import { verifyCredentials, updateCredentials, UpdateCredentialsData } from '@/lib/mastodon';
 
@@ -399,64 +400,27 @@ export default function EditProfileScreen() {
         </View>
       </ScrollView>
 
-      {/* Image Picker Modal */}
-      <Modal
+      <ActionSheet
         visible={imagePickerVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setImagePickerVisible(false)}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setImagePickerVisible(false)}
-        >
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Change {imagePickerTarget === 'avatar' ? 'Profile Picture' : 'Header Image'}
-            </Text>
-
-            <TouchableOpacity
-              style={[styles.modalOption, { borderColor: theme.border }]}
-              onPress={takePhoto}
-            >
-              <IconSymbol
-                ios_icon_name="camera.fill"
-                android_material_icon_name="photo-camera"
-                size={24}
-                color={theme.primary}
-              />
-              <Text style={[styles.modalOptionText, { color: theme.text }]}>
-                Take Photo
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.modalOption, { borderColor: theme.border }]}
-              onPress={pickImageFromGallery}
-            >
-              <IconSymbol
-                ios_icon_name="photo.on.rectangle"
-                android_material_icon_name="photo-library"
-                size={24}
-                color={theme.primary}
-              />
-              <Text style={[styles.modalOptionText, { color: theme.text }]}>
-                Choose from Gallery
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.modalCancelButton, { borderColor: theme.border }]}
-              onPress={() => setImagePickerVisible(false)}
-            >
-              <Text style={[styles.modalCancelText, { color: theme.textSecondary }]}>
-                Cancel
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+        onClose={() => setImagePickerVisible(false)}
+        title={imagePickerTarget === 'avatar' ? 'Change profile picture' : 'Change header image'}
+        items={[
+          {
+            key: 'camera',
+            label: 'Take a photo',
+            ios: 'camera',
+            android: 'photo-camera',
+            onPress: takePhoto,
+          },
+          {
+            key: 'library',
+            label: 'Choose from library',
+            ios: 'photo.on.rectangle',
+            android: 'photo-library',
+            onPress: pickImageFromGallery,
+          },
+        ]}
+      />
 
       {/* Error Modal */}
       <Modal
@@ -622,28 +586,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 24,
-  },
-  modalOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    padding: 16,
-    borderBottomWidth: 1,
-    gap: 16,
-  },
-  modalOptionText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  modalCancelButton: {
-    width: '100%',
-    padding: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  modalCancelText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   modalButton: {
     paddingHorizontal: 32,

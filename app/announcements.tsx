@@ -93,24 +93,27 @@ export default function AnnouncementsScreen() {
             />
           }
           renderItem={({ item }) => (
-            <View
-              style={[styles.row, { borderBottomColor: theme.border }]}
-              accessible={true}
-              accessibilityLabel={`${item.read ? '' : 'Unread. '}${item.content}`}
-            >
-              <View style={styles.rowHeader} accessible={false}>
-                {!item.read && (
-                  <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} accessible={false} />
-                )}
-                {item.publishedAt ? (
-                  <Text style={[styles.date, { color: theme.textSecondary }]} accessible={false}>
-                    {new Date(item.publishedAt).toLocaleDateString()}
-                  </Text>
-                ) : null}
+            <View style={[styles.row, { borderBottomColor: theme.border }]}>
+              {/* Only the text is grouped. With the button inside, a screen
+                  reader could not reach it. */}
+              <View
+                accessible={true}
+                accessibilityLabel={`${item.read ? '' : 'Unread. '}${item.content}`}
+              >
+                <View style={styles.rowHeader} accessible={false}>
+                  {!item.read && (
+                    <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} accessible={false} />
+                  )}
+                  {item.publishedAt ? (
+                    <Text style={[styles.date, { color: theme.textSecondary }]} accessible={false}>
+                      {new Date(item.publishedAt).toLocaleDateString()}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text style={[styles.content, { color: theme.text }]} accessible={false}>
+                  {item.content}
+                </Text>
               </View>
-              <Text style={[styles.content, { color: theme.text }]} accessible={false}>
-                {item.content}
-              </Text>
               {!item.read && (
                 <TouchableOpacity
                   style={[styles.dismissButton, { borderColor: theme.border }]}

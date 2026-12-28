@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -10,7 +10,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
-import OptionSheet from '@/components/OptionSheet';
+import MenuButton from '@/components/MenuButton';
 import type { PollInput } from '@/lib/mastodon';
 
 const MINUTE = 60;
@@ -61,7 +61,6 @@ export default function PollEditor({
   maxOptionLength,
 }: PollEditorProps) {
   const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
-  const [choosingDuration, setChoosingDuration] = useState(false);
 
   const duration = DURATIONS.find(d => d.value === poll.expiresIn)?.label ?? 'Custom';
   const setOption = (index: number, text: string) =>
@@ -145,16 +144,21 @@ export default function PollEditor({
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        style={styles.row}
-        onPress={() => setChoosingDuration(true)}
-        accessible={true}
-        accessibilityRole="button"
-        accessibilityLabel={`Open for ${duration}`}
-        accessibilityHint="Double tap to change how long people can vote"
-      >
-        <Text style={[styles.text, { color: theme.text }]}>Open for {duration}</Text>
-      </TouchableOpacity>
+      <MenuButton
+        label={`Open for ${duration}`}
+        hint="Changes how long people can vote"
+        text={`Open for ${duration}`}
+        ios="clock"
+        android="schedule"
+        size={18}
+        color={theme.text}
+        items={DURATIONS.map(({ value, label }) => ({
+          key: String(value),
+          label,
+          selected: value === poll.expiresIn,
+          onPress: () => onChange({ ...poll, expiresIn: value }),
+        }))}
+      />
 
       {renderSwitch('Allow several choices', 'People can vote for more than one', poll.multiple, multiple =>
         onChange({ ...poll, multiple })
@@ -172,16 +176,6 @@ export default function PollEditor({
       >
         <Text style={[styles.text, { color: theme.error }]}>Remove poll</Text>
       </TouchableOpacity>
-
-      {choosingDuration && (
-        <OptionSheet
-          title="How long can people vote?"
-          options={DURATIONS}
-          selected={poll.expiresIn}
-          onSelect={expiresIn => onChange({ ...poll, expiresIn })}
-          onClose={() => setChoosingDuration(false)}
-        />
-      )}
     </View>
   );
 }

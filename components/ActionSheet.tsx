@@ -11,28 +11,18 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
+import type { MenuItem } from './menu';
 
-export interface ActionSheetItem {
-  key: string;
-  label: string;
-  /** Shown under the label, and used as the accessibility hint. */
-  hint?: string;
-  ios: string;
-  android: any;
-  /** Renders in the error colour, for actions people should not hit by accident. */
-  destructive?: boolean;
-  onPress: () => void;
-}
-
-interface ActionSheetProps {
+export interface ActionSheetProps {
   visible: boolean;
   onClose: () => void;
   title?: string;
-  items: ActionSheetItem[];
+  items: MenuItem[];
 }
 
 /**
- * A bottom sheet of secondary actions.
+ * A bottom sheet of secondary actions. iPhones use the system's own: see
+ * ActionSheet.ios.tsx.
  *
  * Actions that are easy to trigger by mistake — reporting, blocking — live here
  * rather than beside reply and boost, so reaching them is deliberate.
@@ -44,14 +34,17 @@ export default function ActionSheet({ visible, onClose, title, items }: ActionSh
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity
-        style={styles.backdrop}
-        activeOpacity={1}
-        onPress={onClose}
-        accessible={true}
-        accessibilityRole="button"
-        accessibilityLabel="Close menu"
-      >
+      <View style={styles.backdrop}>
+        {/* Beside the sheet rather than around it: a control hides everything
+            inside itself from screen readers. */}
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={onClose}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
+        />
         <View
           style={[
             styles.sheet,
@@ -78,20 +71,23 @@ export default function ActionSheet({ visible, onClose, title, items }: ActionSh
                 style={styles.row}
                 onPress={() => {
                   onClose();
-                  item.onPress();
+                  item.onPress?.();
                 }}
                 accessible={true}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 accessibilityHint={item.hint}
+                accessibilityState={{ selected: !!item.selected }}
               >
-                <IconSymbol
-                  ios_icon_name={item.ios}
-                  android_material_icon_name={item.android}
-                  size={22}
-                  color={item.destructive ? theme.error : theme.textSecondary}
-                  accessible={false}
-                />
+                {item.android ? (
+                  <IconSymbol
+                    ios_icon_name={item.ios}
+                    android_material_icon_name={item.android}
+                    size={22}
+                    color={item.destructive ? theme.error : theme.textSecondary}
+                    accessible={false}
+                  />
+                ) : null}
                 <View style={styles.rowText}>
                   <Text
                     style={[
@@ -111,6 +107,15 @@ export default function ActionSheet({ visible, onClose, title, items }: ActionSh
                     </Text>
                   ) : null}
                 </View>
+                {item.selected ? (
+                  <IconSymbol
+                    ios_icon_name="checkmark"
+                    android_material_icon_name="check"
+                    size={20}
+                    color={theme.primary}
+                    accessible={false}
+                  />
+                ) : null}
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -125,7 +130,7 @@ export default function ActionSheet({ visible, onClose, title, items }: ActionSh
             <Text style={[styles.cancelText, { color: theme.text }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     </Modal>
   );
 }

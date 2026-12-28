@@ -13,10 +13,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
 import AccountList from '@/components/AccountList';
 import AddAccountsModal from '@/components/AddAccountsModal';
-import ActionSheet, { type ActionSheetItem } from '@/components/ActionSheet';
 import CollectionForm from '@/components/CollectionForm';
 import { countAccounts } from '@/components/CollectionRow';
 import ConfirmModal from '@/components/ConfirmModal';
+import MenuButton from '@/components/MenuButton';
+import type { MenuItem } from '@/components/menu';
 import ReportModal from '@/components/ReportModal';
 import {
   COLLECTION_MAX_ACCOUNTS,
@@ -52,7 +53,6 @@ export default function CollectionScreen() {
   const [reloadToken, setReloadToken] = useState(0);
   const [busyAccountId, setBusyAccountId] = useState<string | null>(null);
 
-  const [menuVisible, setMenuVisible] = useState(false);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -179,7 +179,7 @@ export default function CollectionScreen() {
     }
   };
 
-  const menuItems: ActionSheetItem[] = [];
+  const menuItems: MenuItem[] = [];
   if (collection?.url) {
     const url = collection.url;
     menuItems.push({
@@ -320,15 +320,17 @@ export default function CollectionScreen() {
           </TouchableOpacity>
         )}
         {menuItems.length > 0 && (
-          <TouchableOpacity
-            style={[styles.headerButton, { borderColor: theme.border }]}
-            onPress={() => setMenuVisible(true)}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="More actions"
-          >
-            <Text style={[styles.rowButtonText, { color: theme.text }]}>More</Text>
-          </TouchableOpacity>
+          <View style={[styles.headerButton, styles.menuButton, { borderColor: theme.border }]}>
+            <MenuButton
+              label="More actions"
+              text="More"
+              ios="ellipsis"
+              android="more-horiz"
+              size={18}
+              color={theme.text}
+              items={menuItems}
+            />
+          </View>
         )}
       </View>
     </View>
@@ -357,13 +359,6 @@ export default function CollectionScreen() {
           renderActions={renderAction}
         />
       )}
-
-      <ActionSheet
-        visible={menuVisible}
-        onClose={() => setMenuVisible(false)}
-        title={collection?.name}
-        items={menuItems}
-      />
 
       {editing && collection && (
         <CollectionForm collection={collection} onSubmit={handleSave} onClose={() => setEditing(false)} />
@@ -425,6 +420,7 @@ const styles = StyleSheet.create({
   details: { fontSize: 14, lineHeight: 20 },
   headerButtons: { flexDirection: 'row', gap: 10, marginTop: 10 },
   headerButton: { flex: 1, paddingVertical: 10, borderRadius: 20, borderWidth: 1, alignItems: 'center' },
+  menuButton: { paddingVertical: 1 },
   rowButton: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1 },
   rowButtonText: { fontSize: 14, fontWeight: '600' },
   white: { color: '#FFFFFF' },
