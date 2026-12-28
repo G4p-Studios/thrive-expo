@@ -24,6 +24,7 @@ import {
   getRelationships,
   getAccountCache,
   getCollections,
+  getPinnedPosts,
   getInstanceUrl,
   verifyCredentials,
   follow,
@@ -66,6 +67,7 @@ export default function AccountScreen() {
   const [account, setAccount] = useState<MastodonAccount | null>(null);
   const [relationship, setRelationship] = useState<MastodonRelationship | null>(null);
   const [posts, setPosts] = useState<MastodonPost[]>([]);
+  const [pinned, setPinned] = useState<MastodonPost[]>([]);
   const [collections, setCollections] = useState<MastodonCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -139,7 +141,7 @@ export default function AccountScreen() {
     };
   }, [id, reloadToken, showError]);
 
-  // Separate, so that a server without collections still shows the profile.
+  // Separate, so that neither of these can stop the profile from showing.
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -150,6 +152,13 @@ export default function AccountScreen() {
       })
       .catch(() => {
         // Before Mastodon 4.6 there is nothing to show.
+      });
+    getPinnedPosts(id)
+      .then(found => {
+        if (!cancelled) setPinned(found);
+      })
+      .catch(() => {
+        // The posts themselves say if something is wrong.
       });
 
     return () => {
@@ -192,7 +201,9 @@ export default function AccountScreen() {
   }, [id, nextMaxId, loadingMore, hasMore, showError]);
 
   const updatePost = useCallback((postId: string, updater: (p: MastodonPost) => MastodonPost) => {
-    setPosts(prev => prev.map(p => (p.id === postId ? updater(p) : p)));
+    const update = (posts: MastodonPost[]) => posts.map(p => (p.id === postId ? updater(p) : p));
+    setPosts(update);
+    setPinned(update);
   }, []);
 
   const handleToggleFollow = useCallback(async () => {
@@ -355,6 +366,18 @@ export default function AccountScreen() {
           ? 'Request to follow'
           : 'Follow';
 
+  const renderPost = (post: MastodonPost) => (
+    <PostCard
+      key={post.id}
+      post={post}
+      onReply={handleReply}
+      onReblog={handleReblog}
+      onFavourite={handleFavourite}
+      onBookmark={handleBookmark}
+      onPress={handlePostPress}
+    />
+  );
+
   const renderHeader = () => {
     if (!account) return null;
 
@@ -512,31 +535,36 @@ export default function AccountScreen() {
             <Text style={[styles.bio, { color: theme.text }]}>{bio}</Text>
           ) : null}
 
-          <View
-            style={[styles.stats, { borderColor: theme.border }]}
-            accessible={true}
-            accessibilityLabel={`${account.statusesCount ?? 0} posts, ${
-              account.followingCount ?? 0
-            } following, ${account.followersCount ?? 0} followers`}
-          >
-            <View style={styles.stat} accessible={false}>
+          <View style={[styles.stats, { borderColor: theme.border }]}>
+            <View
+              style={styles.stat}
+              accessible={true}
+              accessibilityLabel={`${account.statusesCount ?? 0} posts`}
+            >
               <Text style={[styles.statValue, { color: theme.text }]}>
                 {formatCount(account.statusesCount)}
               </Text>
               <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Posts</Text>
             </View>
-            <View style={styles.stat} accessible={false}>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {formatCount(account.followingCount)}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Following</Text>
-            </View>
-            <View style={styles.stat} accessible={false}>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {formatCount(account.followersCount)}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Followers</Text>
-            </View>
+            {(
+              [
+                ['following', 'Following', account.followingCount],
+                ['followers', 'Followers', account.followersCount],
+              ] as const
+            ).map(([kind, label, count]) => (
+              <TouchableOpacity
+                key={kind}
+                style={styles.stat}
+                onPress={() => router.push(`/accounts/${kind}?id=${account.id}` as any)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={`${count ?? 0} ${label.toLowerCase()}`}
+                accessibilityHint="Double tap to see who"
+              >
+                <Text style={[styles.statValue, { color: theme.text }]}>{formatCount(count)}</Text>
+                <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
 
@@ -548,6 +576,15 @@ export default function AccountScreen() {
             {collections.map(collection => (
               <CollectionRow key={collection.id} collection={collection} />
             ))}
+          </>
+        )}
+
+        {pinned.length > 0 && !relationship?.blocking && (
+          <>
+            <Text style={[styles.sectionTitle, { color: theme.text }]} accessibilityRole="header">
+              Pinned posts
+            </Text>
+            {pinned.map(renderPost)}
           </>
         )}
 
@@ -583,16 +620,7 @@ export default function AccountScreen() {
         data={posts}
         keyExtractor={item => item.id}
         ListHeaderComponent={renderHeader}
-        renderItem={({ item }) => (
-          <PostCard
-            post={item}
-            onReply={handleReply}
-            onReblog={handleReblog}
-            onFavourite={handleFavourite}
-            onBookmark={handleBookmark}
-            onPress={handlePostPress}
-          />
-        )}
+        renderItem={({ item }) => renderPost(item)}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

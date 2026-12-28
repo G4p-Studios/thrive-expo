@@ -45,6 +45,15 @@ export async function getAccountStatuses(
   return { posts, nextMaxId };
 }
 
+/** The posts an account has pinned to its profile. */
+export async function getPinnedPosts(accountId: string): Promise<MastodonPost[]> {
+  const instanceUrl = await getInstanceUrl() || '';
+  const raw = await get<any[]>(`/api/v1/accounts/${encodeURIComponent(accountId)}/statuses`, {
+    pinned: 'true',
+  });
+  return (raw || []).map(p => mapPost(p, instanceUrl));
+}
+
 /**
  * Follow an account.
  *
@@ -65,25 +74,29 @@ export async function unfollow(accountId: string): Promise<MastodonRelationship>
   return mapRelationship(raw);
 }
 
-interface BookmarksResponse {
+export interface PostsPage {
   posts: MastodonPost[];
-  nextMaxId: string | null;
+  /** Pass back to load the next page; null at the end. */
+  next: PageCursor | null;
+}
+
+/**
+ * Fetch a list of posts that pages on ids we never see.
+ *
+ * Saved and liked posts are kept in the order they were saved or liked, and page
+ * on that record. The last post's own id is the wrong place to continue from.
+ */
+async function getKeptPosts(endpoint: string, cursor?: PageCursor | null): Promise<PostsPage> {
+  const instanceUrl = await getInstanceUrl() || '';
+  const { items, next } = await getPaginated<any[]>(endpoint, { limit: '20', ...(cursor ?? {}) });
+  return { posts: (items || []).map(p => mapPost(p, instanceUrl)), next };
 }
 
 /**
  * Get bookmarked posts
  */
-export async function getBookmarks(maxId?: string): Promise<BookmarksResponse> {
-  const instanceUrl = await getInstanceUrl() || '';
-  const raw = await get<any[]>('/api/v1/bookmarks', {
-    max_id: maxId,
-    limit: '20',
-  });
-
-  const posts = raw.map((p) => mapPost(p, instanceUrl));
-  const nextMaxId = posts.length > 0 ? posts[posts.length - 1].id : null;
-
-  return { posts, nextMaxId };
+export async function getBookmarks(cursor?: PageCursor | null): Promise<PostsPage> {
+  return getKeptPosts('/api/v1/bookmarks', cursor);
 }
 
 export interface UpdateCredentialsData {
@@ -169,37 +182,24 @@ export async function unmuteAccount(accountId: string): Promise<MastodonRelation
   return mapRelationship(raw);
 }
 
-interface PaginatedAccountsResponse {
-  accounts: MastodonAccount[];
-  nextMaxId: string | null;
-}
-
 /**
  * Get an account's followers
  */
-export async function getFollowers(accountId: string, maxId?: string): Promise<PaginatedAccountsResponse> {
-  const instanceUrl = await getInstanceUrl() || '';
-  const raw = await get<any[]>(`/api/v1/accounts/${encodeURIComponent(accountId)}/followers`, {
-    max_id: maxId,
-    limit: '40',
-  });
-  const accounts = raw.map((a) => mapAccount(a, instanceUrl));
-  const nextMaxId = accounts.length > 0 ? accounts[accounts.length - 1].id : null;
-  return { accounts, nextMaxId };
+export async function getFollowers(
+  accountId: string,
+  cursor?: PageCursor | null
+): Promise<CursorAccountsResponse> {
+  return getAccountCollection(`/api/v1/accounts/${encodeURIComponent(accountId)}/followers`, cursor);
 }
 
 /**
  * Get accounts that the specified account follows
  */
-export async function getFollowing(accountId: string, maxId?: string): Promise<PaginatedAccountsResponse> {
-  const instanceUrl = await getInstanceUrl() || '';
-  const raw = await get<any[]>(`/api/v1/accounts/${encodeURIComponent(accountId)}/following`, {
-    max_id: maxId,
-    limit: '40',
-  });
-  const accounts = raw.map((a) => mapAccount(a, instanceUrl));
-  const nextMaxId = accounts.length > 0 ? accounts[accounts.length - 1].id : null;
-  return { accounts, nextMaxId };
+export async function getFollowing(
+  accountId: string,
+  cursor?: PageCursor | null
+): Promise<CursorAccountsResponse> {
+  return getAccountCollection(`/api/v1/accounts/${encodeURIComponent(accountId)}/following`, cursor);
 }
 
 /**
@@ -219,8 +219,8 @@ export interface CursorAccountsResponse {
 /**
  * Fetch a collection of accounts that paginates on ids we never see.
  *
- * Blocks, mutes and follow requests are keyed server-side on the block/mute/
- * request record, not on the account — so the last account's `id` is the wrong
+ * Follows, blocks, mutes and follow requests are keyed server-side on their own
+ * record, not on the account — so the last account's `id` is the wrong
  * cursor and the `Link` header is the only correct way through the list.
  */
 async function getAccountCollection(
@@ -285,23 +285,11 @@ export async function rejectFollowRequest(accountId: string): Promise<MastodonRe
   return mapRelationship(raw);
 }
 
-interface FavouritesResponse {
-  posts: MastodonPost[];
-  nextMaxId: string | null;
-}
-
 /**
  * Get favourited posts
  */
-export async function getFavourites(maxId?: string): Promise<FavouritesResponse> {
-  const instanceUrl = await getInstanceUrl() || '';
-  const raw = await get<any[]>('/api/v1/favourites', {
-    max_id: maxId,
-    limit: '20',
-  });
-  const posts = raw.map((p) => mapPost(p, instanceUrl));
-  const nextMaxId = posts.length > 0 ? posts[posts.length - 1].id : null;
-  return { posts, nextMaxId };
+export async function getFavourites(cursor?: PageCursor | null): Promise<PostsPage> {
+  return getKeptPosts('/api/v1/favourites', cursor);
 }
 
 export interface FollowOptions {

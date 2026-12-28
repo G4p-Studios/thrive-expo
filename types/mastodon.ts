@@ -111,6 +111,8 @@ export interface MastodonPost {
   account: MastodonAccount;
   content: string;
   createdAt: string;
+  /** When it was last edited. Absent if it never was. */
+  editedAt?: string;
   mediaAttachments: MastodonMediaAttachment[];
   reblogsCount: number;
   favouritesCount: number;
@@ -118,6 +120,8 @@ export interface MastodonPost {
   reblogged: boolean;
   favourited: boolean;
   bookmarked?: boolean;
+  /** Whether it is pinned to your profile. Only ever set on your own posts. */
+  pinned?: boolean;
   reblog?: MastodonPost;
   inReplyToId?: string;
   inReplyToAccountId?: string;

@@ -25,6 +25,15 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
   return source as ImageSourcePropType;
 }
 
+const MENU = [
+  { path: '/bookmarks', label: 'Saved Posts', hint: 'Double tap to view your saved posts', ios: 'bookmark.fill', android: 'bookmark' },
+  { path: '/liked', label: 'Liked Posts', hint: 'Double tap to view posts you have liked', ios: 'heart.fill', android: 'favorite' },
+  { path: '/scheduled', label: 'Scheduled Posts', hint: 'Double tap to view posts waiting to go out', ios: 'clock.fill', android: 'schedule' },
+  { path: '/lists', label: 'Custom Feeds', hint: 'Double tap to manage your custom feeds', ios: 'list.bullet', android: 'list' },
+  { path: '/collections', label: 'Collections', hint: 'Double tap to see collections you have made or are in', ios: 'person.2.fill', android: 'people' },
+  { path: '/settings', label: 'Settings', hint: 'Double tap to open settings', ios: 'gear', android: 'settings' },
+] as const;
+
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
   const router = useRouter();
@@ -102,25 +111,6 @@ export default function ProfileScreen() {
       console.log('Redirecting to connect screen');
       router.replace('/connect-mastodon');
     }
-  };
-
-  const handleBookmarks = () => {
-    console.log('User tapped Bookmarks menu item');
-    router.push('/bookmarks');
-  };
-
-  const handleLists = () => {
-    console.log('User tapped Lists menu item');
-    router.push('/lists');
-  };
-
-  const handleCollections = () => {
-    router.push('/collections' as any);
-  };
-
-  const handleSettings = () => {
-    console.log('User tapped Settings menu item');
-    router.push('/settings');
   };
 
   if (loading) {
@@ -224,109 +214,32 @@ export default function ProfileScreen() {
 
         {/* Menu Options */}
         <View style={styles.menuSection}>
-          <TouchableOpacity
-            style={[styles.menuItem, { borderBottomColor: theme.border }]}
-            onPress={handleBookmarks}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Saved Posts"
-            accessibilityHint="Double tap to view your saved posts"
-          >
-            <IconSymbol
-              ios_icon_name="bookmark.fill"
-              android_material_icon_name="bookmark"
-              size={24}
-              color={theme.primary}
-              style={{ marginRight: 16 }}
-            />
-            <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Saved Posts
-            </Text>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={20}
-              color={theme.textSecondary}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.menuItem, { borderBottomColor: theme.border }]}
-            onPress={handleLists}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Custom Feeds"
-            accessibilityHint="Double tap to manage your custom feeds"
-          >
-            <IconSymbol
-              ios_icon_name="list.bullet"
-              android_material_icon_name="list"
-              size={24}
-              color={theme.primary}
-              style={{ marginRight: 16 }}
-            />
-            <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Custom Feeds
-            </Text>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={20}
-              color={theme.textSecondary}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.menuItem, { borderBottomColor: theme.border }]}
-            onPress={handleCollections}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Collections"
-            accessibilityHint="Double tap to see collections you have made or are in"
-          >
-            <IconSymbol
-              ios_icon_name="person.2.fill"
-              android_material_icon_name="people"
-              size={24}
-              color={theme.primary}
-              style={{ marginRight: 16 }}
-            />
-            <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Collections
-            </Text>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={20}
-              color={theme.textSecondary}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.menuItem, { borderBottomColor: theme.border }]}
-            onPress={handleSettings}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            accessibilityHint="Double tap to open settings"
-          >
-            <IconSymbol
-              ios_icon_name="gear"
-              android_material_icon_name="settings"
-              size={24}
-              color={theme.primary}
-              style={{ marginRight: 16 }}
-            />
-            <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Settings
-            </Text>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={20}
-              color={theme.textSecondary}
-            />
-          </TouchableOpacity>
+          {MENU.map(item => (
+            <TouchableOpacity
+              key={item.path}
+              style={[styles.menuItem, { borderBottomColor: theme.border }]}
+              onPress={() => router.push(item.path as any)}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityHint={item.hint}
+            >
+              <IconSymbol
+                ios_icon_name={item.ios}
+                android_material_icon_name={item.android}
+                size={24}
+                color={theme.primary}
+                style={{ marginRight: 16 }}
+              />
+              <Text style={[styles.menuItemText, { color: theme.text }]}>{item.label}</Text>
+              <IconSymbol
+                ios_icon_name="chevron.right"
+                android_material_icon_name="arrow-forward"
+                size={20}
+                color={theme.textSecondary}
+              />
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Sign out */}

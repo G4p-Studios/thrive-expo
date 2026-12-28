@@ -63,6 +63,9 @@ export { buildQuoteLabel, type QuoteLabel } from './quoteLabel';
 export { useQuoteSupport } from './useQuoteSupport';
 export { useIsPostDeleted } from './deletedPosts';
 
+// Dates
+export { formatDateTime } from './dates';
+
 // Spoken labels
 export { joinSpokenParts } from './speech';
 export {
