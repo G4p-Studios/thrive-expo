@@ -62,7 +62,8 @@ export class MastodonStream {
   private socket: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
-  private closedByUs = false;
+  /** Goes up on every connect and close, so an outdated attempt can tell. */
+  private attempt = 0;
 
   constructor(
     private readonly stream: StreamName,
@@ -70,9 +71,14 @@ export class MastodonStream {
   ) {}
 
   async connect(): Promise<void> {
-    this.closedByUs = false;
+    // Already open or opening. A second socket would deliver every event twice.
+    if (this.socket) return;
+
+    const attempt = ++this.attempt;
 
     const [base, token] = await Promise.all([resolveStreamingUrl(), getAccessToken()]);
+    // Closed, or superseded by another connect, while waiting.
+    if (attempt !== this.attempt) return;
     if (!base || !token) {
       console.warn('[Streaming] No instance or token; not connecting');
       return;
@@ -82,6 +88,7 @@ export class MastodonStream {
     // opens, with no round trip.
     const url = `${base}/api/v1/streaming?stream=${encodeURIComponent(this.stream)}`;
 
+    let socket: WebSocket;
     try {
       // The token goes in a header rather than the query string, which the docs
       // prefer since URLs end up in server logs.
@@ -98,7 +105,7 @@ export class MastodonStream {
         ): WebSocket;
       };
 
-      this.socket = new WebSocketWithHeaders(url, undefined, {
+      socket = new WebSocketWithHeaders(url, undefined, {
         headers: { Authorization: `Bearer ${token}` },
       });
     } catch (error) {
@@ -107,20 +114,29 @@ export class MastodonStream {
       return;
     }
 
-    this.socket.onopen = () => {
+    this.socket = socket;
+
+    // A replaced socket can still report its own close later. Acting on that
+    // would open a second connection beside the current one.
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
       this.handlers.onConnectionChange?.(true);
     };
 
-    this.socket.onmessage = event => this.handleMessage(event.data);
+    socket.onmessage = event => {
+      if (this.socket === socket) this.handleMessage(event.data);
+    };
 
-    this.socket.onerror = () => {
+    socket.onerror = () => {
       // `onclose` always follows, which is where reconnection is handled.
     };
 
-    this.socket.onclose = () => {
+    socket.onclose = () => {
+      if (this.socket !== socket) return;
+      this.socket = null;
       this.handlers.onConnectionChange?.(false);
-      if (!this.closedByUs) this.scheduleReconnect();
+      this.scheduleReconnect();
     };
   }
 
@@ -190,19 +206,24 @@ export class MastodonStream {
 
   /** Close and stop reconnecting. */
   close(): void {
-    this.closedByUs = true;
+    this.attempt++;
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
 
+    const socket = this.socket;
+    if (!socket) return;
+
+    // Cleared first, so the socket's own handlers ignore the close.
+    this.socket = null;
     try {
-      this.socket?.close();
+      socket.close();
     } catch {
       // Already closed.
     }
-    this.socket = null;
+    this.handlers.onConnectionChange?.(false);
   }
 
   get isConnected(): boolean {

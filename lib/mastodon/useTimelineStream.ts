@@ -46,7 +46,9 @@ export function useTimelineStream(stream: StreamName, options: Options): boolean
 
     const handleAppState = (state: AppStateStatus) => {
       if (state === 'active') client.connect();
-      else client.close();
+      // Not on iOS's brief 'inactive', which opening Control Center or
+      // Notification Center causes: posts sent while disconnected are missed.
+      else if (state === 'background') client.close();
     };
 
     if (AppState.currentState === 'active') client.connect();

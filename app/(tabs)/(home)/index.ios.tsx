@@ -17,6 +17,7 @@ import PostCard from '@/components/PostCard';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { MastodonPost } from '@/types/mastodon';
 import { IconSymbol } from '@/components/IconSymbol';
+import { playInAppSound } from '@/lib/notifications';
 import {
   getReplyTarget,
   isAuthenticated,
@@ -28,8 +29,11 @@ import {
   unreblog,
   bookmark,
   unbookmark,
+  useTimelineStream,
   useQuoteSupport,
 } from '@/lib/mastodon';
+
+const HOLD_POSITION = { minIndexForVisible: 0 };
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
@@ -49,6 +53,9 @@ export default function HomeScreen() {
   const quoteSupported = useQuoteSupport();
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  // Newest post id at the last refresh, used to tell a genuinely new arrival
+  // from a first load or a page of older posts.
+  const newestPostIdRef = React.useRef<string | undefined>(undefined);
 
   const isDark = colorScheme === 'dark';
   const theme = isDark ? colors.dark : colors.light;
@@ -93,6 +100,13 @@ export default function HomeScreen() {
       if (maxId) {
         setPosts((prev) => [...prev, ...response.posts]);
       } else {
+        // Sound only for a post that genuinely arrived, not the first load,
+        // where everything is new.
+        const newestNow = response.posts[0]?.id;
+        if (newestPostIdRef.current && newestNow && newestNow !== newestPostIdRef.current) {
+          playInAppSound('newPost');
+        }
+        newestPostIdRef.current = newestNow;
         setPosts(response.posts);
       }
     } catch (error: any) {
@@ -105,6 +119,27 @@ export default function HomeScreen() {
       setLoadingMore(false);
     }
   }, []);
+
+  // Live updates, the same as in index.tsx.
+  useTimelineStream('user', {
+    enabled: isConnected,
+    onUpdate: (post) => {
+      setPosts((prev) => {
+        // The server echoes back your own post too, so ignore anything already
+        // in the list.
+        if (prev.some((p) => p.id === post.id)) return prev;
+        return [post, ...prev];
+      });
+      newestPostIdRef.current = post.id;
+      playInAppSound('newPost');
+    },
+    onDelete: (statusId) => {
+      setPosts((prev) => prev.filter((p) => p.id !== statusId));
+    },
+    onStatusUpdate: (post) => {
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
+    },
+  });
 
   const handleCompose = () => {
     setReplyToPost(undefined);
@@ -378,6 +413,9 @@ export default function HomeScreen() {
         onEndReachedThreshold={0.5}
         contentContainerStyle={posts.length === 0 ? styles.emptyListContent : undefined}
         contentInsetAdjustmentBehavior="automatic"
+        // Posts arrive above the one being read. Hold the list still, so they
+        // don't push it, and VoiceOver's cursor, down the screen.
+        maintainVisibleContentPosition={HOLD_POSITION}
         removeClippedSubviews={false}
         maxToRenderPerBatch={10}
         windowSize={11}
