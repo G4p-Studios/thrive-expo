@@ -4,7 +4,7 @@
     "slug": "Thrive",
     "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/images/natively-dark.png",
+    "icon": "./assets/images/app-icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -16,8 +16,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/natively-dark.png",
-        "backgroundColor": "#000000"
+        "foregroundImage": "./assets/images/android-icon.png",
+        "backgroundColor": "#7360F2"
       },
       "package": "com.galaxia.thrive",
       "intentFilters": [
@@ -37,7 +37,7 @@
       ]
     },
     "web": {
-      "favicon": "./assets/images/final_quest_240x240.png",
+      "favicon": "./assets/images/app-icon.png",
       "bundler": "metro"
     },
     "plugins": [
@@ -67,7 +67,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/natively-dark.png",
+          "icon": "./assets/images/notification-icon.png",
           "color": "#6364FF",
           "sounds": [
             "./assets/sounds/new_mention.wav",
@@ -79,9 +79,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/natively-dark.png",
+          "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#7360F2"
         }
       ]
     ],
