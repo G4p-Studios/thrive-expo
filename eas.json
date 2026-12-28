@@ -32,6 +32,9 @@
       "uploadSourceMaps": true
     }
   },
+  "submit": {
+    "production": {}
+  },
   "cli": {
     "appVersionSource": "remote"
   }
