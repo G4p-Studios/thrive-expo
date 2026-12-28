@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { getNotification, primeCurrentAccount } from '@/lib/mastodon';
 import { checkForNewNotifications } from './poller';
 import { updateNotificationDelivery } from './push';
@@ -20,6 +20,9 @@ const FOREGROUND_INTERVAL_MS = 60_000;
  */
 export function useNotifications(): void {
   const router = useRouter();
+  // An object, so that two taps leading to the same screen still count as two.
+  const [destination, setDestination] = useState<{ path: string } | null>(null);
+  const openedRef = useRef<{ path: string } | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Handler and channels.
@@ -71,36 +74,68 @@ export function useNotifications(): void {
 
   // Tapping a notification should land on the thing it is about.
   useEffect(() => {
-    const open = (statusId?: string, accountId?: string) => {
-      if (statusId) router.push(`/post/${statusId}` as any);
-      else if (accountId) router.push(`/account/${accountId}` as any);
+    if (Platform.OS === 'web') return;
+
+    let handled: string | undefined;
+    const handle = (response: Notifications.NotificationResponse) => {
+      // A tap can be reported twice around launch, once in each way below.
+      const { identifier } = response.notification.request;
+      if (identifier === handled) return;
+      handled = identifier;
+
+      // Otherwise it would be reported again if the app's code reloads.
+      Notifications.clearLastNotificationResponse();
+      findDestination(response).then(path => setDestination({ path }));
     };
 
-    const subscription = Notifications.addNotificationResponseReceivedListener(async response => {
-      const data = response.notification.request.content.data as {
-        statusId?: string;
-        accountId?: string;
-        /** 'push' when the server sent it, rather than Thrive's own check. */
-        source?: string;
-        notificationId?: string;
-      } | null;
-
-      if (data?.source !== 'push') {
-        open(data?.statusId, data?.accountId);
-        return;
-      }
-
-      // A push only says which notification it is, so look up what it is about.
-      try {
-        if (!data.notificationId) throw new Error('The push could not be decrypted');
-        const notification = await getNotification(data.notificationId);
-        open(notification.status?.id, notification.account.id);
-      } catch (error) {
-        console.warn('[Push] Could not look up the notification:', error);
-        router.push('/(tabs)/(notifications)' as any);
-      }
-    });
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    // A tap that launches the app happens before anything is listening.
+    const launchedBy = Notifications.getLastNotificationResponse();
+    if (launchedBy) handle(launchedBy);
 
     return () => subscription.remove();
-  }, [router]);
+  }, []);
+
+  // The start screen replaces itself with Home, or with the sign-in screen. Wait
+  // for that, or it would replace the post. Home then stays underneath, so Back
+  // has somewhere to go.
+  const [firstSegment] = useSegments() as string[];
+  const hasStarted =
+    firstSegment !== undefined &&
+    firstSegment !== 'connect-mastodon' &&
+    firstSegment !== 'mastodon-callback';
+
+  useEffect(() => {
+    if (!hasStarted || !destination || openedRef.current === destination) return;
+    openedRef.current = destination;
+    router.push(destination.path as any);
+  }, [hasStarted, destination, router]);
+}
+
+/** The screen for whatever a tapped notification is about. */
+async function findDestination(response: Notifications.NotificationResponse): Promise<string> {
+  const data = response.notification.request.content.data as {
+    statusId?: string;
+    accountId?: string;
+    /** 'push' when the server sent it, rather than Thrive's own check. */
+    source?: string;
+    notificationId?: string;
+  } | null;
+
+  let { statusId, accountId } = data ?? {};
+
+  // A push only says which notification it is, so look up what it is about.
+  if (data?.source === 'push' && data.notificationId) {
+    try {
+      const notification = await getNotification(data.notificationId);
+      statusId = notification.status?.id;
+      accountId = notification.account.id;
+    } catch (error) {
+      console.warn('[Push] Could not look up the notification:', error);
+    }
+  }
+
+  if (statusId) return `/post/${statusId}`;
+  if (accountId) return `/account/${accountId}`;
+  return '/(tabs)/(notifications)';
 }
