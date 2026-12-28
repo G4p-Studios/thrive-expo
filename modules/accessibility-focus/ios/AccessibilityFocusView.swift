@@ -19,7 +19,7 @@ class AccessibilityFocusView: ExpoView {
   let onAccessibilityBlur = EventDispatcher()
 
   /// Tracks focus so blur fires exactly once when focus moves away.
-  private var isFocused = false
+  private var hasAccessibilityFocus = false
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -47,8 +47,8 @@ class AccessibilityFocusView: ExpoView {
     let focused = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey]
     let nowFocused = containsElement(focused)
 
-    guard nowFocused != isFocused else { return }
-    isFocused = nowFocused
+    guard nowFocused != hasAccessibilityFocus else { return }
+    hasAccessibilityFocus = nowFocused
 
     // The notification arrives on the main thread already, but dispatching the
     // event is cheap insurance against being called from anywhere else.
