@@ -267,6 +267,7 @@ export default function PostDetailScreen() {
           onQuote={quoteSupported ? handleQuote : undefined}
           onPress={handlePostPress}
           translation={translations[item.post.id]}
+          readHandles
         />
         {/* Secondary actions sit behind a menu so Report isn't a stray tap
             away from reply and boost. */}

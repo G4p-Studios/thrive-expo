@@ -24,11 +24,14 @@ export interface QuoteLabel {
  * "X added:" before their own. The attribution comes first because that is
  * what decides how the rest should be heard.
  *
+ * `withHandle` adds the quoted author's handle after their name.
+ *
  * Returns null when there is nothing to say, so callers can skip the section.
  */
 export function buildQuoteLabel(
   quoterName: string,
-  quote: MastodonQuote | undefined
+  quote: MastodonQuote | undefined,
+  withHandle: boolean
 ): QuoteLabel | null {
   if (!quote) return null;
 
@@ -42,7 +45,8 @@ export function buildQuoteLabel(
   }
 
   const quotedName = quoted.account.displayName?.trim() || quoted.account.username;
-  const lead = [`${quoterName} quoted ${quotedName}, @${quoted.account.acct}`];
+  const handle = withHandle ? `, @${quoted.account.acct}` : '';
+  const lead = [`${quoterName} quoted ${quotedName}${handle}`];
 
   const spoiler = quoted.spoilerText?.trim() || '';
   if (spoiler) {

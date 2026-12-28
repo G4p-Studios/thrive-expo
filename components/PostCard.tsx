@@ -53,9 +53,14 @@ interface PostCardProps {
   onQuote?: (post: MastodonPost) => void;
   /** When set, the translated text is shown in place of the original. */
   translation?: { content: string; detectedSourceLanguage: string; provider: string };
+  /**
+   * Have screen readers read authors' handles as well as their names. Meant for
+   * an opened post: in a list, they only slow down getting to the post itself.
+   */
+  readHandles?: boolean;
 }
 
-function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, onQuote, translation }: PostCardProps) {
+function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, onQuote, translation, readHandles = false }: PostCardProps) {
   const colorScheme = useColorScheme();
   const router = useRouter();
   const theme = colorScheme === 'dark' ? colors.dark : colors.light;
@@ -261,8 +266,8 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
   }, [actualPost.url, actualPost.uri]);
 
   const quoteLabel = useMemo(
-    () => buildQuoteLabel(displayName, actualPost.quote),
-    [displayName, actualPost.quote]
+    () => buildQuoteLabel(displayName, actualPost.quote, readHandles),
+    [displayName, actualPost.quote, readHandles]
   );
 
   // Only an accepted quote carries a post to show; every other state renders
@@ -278,7 +283,11 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
       parts.push(`${boosterDisplayName} boosted`);
     }
 
-    parts.push(`${displayName}, @${actualPost.account.acct}, ${timeAgo}`);
+    parts.push(
+      readHandles
+        ? `${displayName}, @${actualPost.account.acct}, ${timeAgo}`
+        : `${displayName}, ${timeAgo}`
+    );
 
     if (hasContentWarning) {
       parts.push(`Content warning: ${spoilerText}`);
@@ -360,7 +369,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     if (states.length > 0) parts.push(`You have ${states.join(', ')} this post`);
 
     return joinSpokenParts(parts);
-  }, [isBoost, boosterDisplayName, displayName, timeAgo, displayContent, actualPost.mediaAttachments, repliesCount, reblogsCount, favouritesCount, favourited, reblogged, bookmarked, hasContentWarning, spoilerText, bodyHidden, mediaHidden, poll, pollShowsResults, pollExpired, pollSelection, pollTotalVotes, actualPost.account.acct, warnFilter, actualPost.emojis, card, translation, quoteLabel]);
+  }, [isBoost, boosterDisplayName, displayName, timeAgo, displayContent, actualPost.mediaAttachments, repliesCount, reblogsCount, favouritesCount, favourited, reblogged, bookmarked, hasContentWarning, spoilerText, bodyHidden, mediaHidden, poll, pollShowsResults, pollExpired, pollSelection, pollTotalVotes, actualPost.account.acct, warnFilter, actualPost.emojis, card, translation, quoteLabel, readHandles]);
 
   // Accessibility actions with dynamic labels
   const accessibilityActions = useMemo(() => {
@@ -402,10 +411,10 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     if (card?.url && !bodyHidden) {
       actions.push({ name: 'open-link', label: 'Open link' });
     }
-    actions.push({ name: 'profile', label: `View @${actualPost.account.acct}'s profile` });
+    actions.push({ name: 'profile', label: `View ${readHandles ? `@${actualPost.account.acct}` : displayName}'s profile` });
     actions.push({ name: 'share', label: 'Share' });
     return actions;
-  }, [onQuote, reblogged, favourited, bookmarked, onBookmark, hasContentWarning, hasSensitiveMedia, revealed, poll, pollVotable, pollSelection, bodyHidden, actualPost.account.acct, warnFilter, blurFilter, card]);
+  }, [onQuote, reblogged, favourited, bookmarked, onBookmark, hasContentWarning, hasSensitiveMedia, revealed, poll, pollVotable, pollSelection, bodyHidden, actualPost.account.acct, displayName, readHandles, warnFilter, blurFilter, card]);
 
   const onAccessibilityAction = useCallback((event: { nativeEvent: { actionName: string } }) => {
     const action = event.nativeEvent.actionName;
