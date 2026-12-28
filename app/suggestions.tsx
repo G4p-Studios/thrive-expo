@@ -54,7 +54,9 @@ export default function SuggestionsScreen() {
         if (!cancelled) {
           setErrorMessage(
             error?.status === 404
-              ? 'This server does not offer suggestions.'
+              ? source === 'directory'
+                ? 'This server does not offer a public directory.'
+                : 'This server does not offer suggestions.'
               : error.message || 'Could not load accounts'
           );
         }
