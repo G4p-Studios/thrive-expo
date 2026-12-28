@@ -48,6 +48,15 @@
       [
         "expo-audio",
         {
+          "microphonePermission": "Thrive needs access to your microphone to record audio.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Thrive needs access to your photos so you can attach them to posts and set your profile pictures.",
+          "cameraPermission": "Thrive needs access to your camera so you can take a new profile picture.",
           "microphonePermission": "Thrive needs access to your microphone to record audio."
         }
       ],
