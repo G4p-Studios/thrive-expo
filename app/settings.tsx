@@ -14,25 +14,17 @@ function version(): string {
   return build ? `${name} (${build})` : name;
 }
 
-const PAGES = {
-  privacy: {
-    title: 'Privacy Policy',
-    message:
-      'This app does not collect or store any personal data beyond what is necessary to connect to your Mastodon instance.',
-  },
-  help: {
-    title: 'Help & Support',
-    message:
-      'For help with using this app, please visit the Mastodon documentation or contact your instance administrator.',
-  },
+const HELP = {
+  title: 'Help & Support',
+  message:
+    'For help with using this app, please visit the Mastodon documentation or contact your instance administrator.',
 };
 
 export default function SettingsScreen() {
   const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
   const router = useRouter();
   const preferences = usePreferences();
-  const [page, setPage] = useState<keyof typeof PAGES>('help');
-  const [pageVisible, setPageVisible] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
 
   const screen = (
     path: string,
@@ -49,11 +41,6 @@ export default function SettingsScreen() {
     android,
     onPress: () => router.push(path as any),
   });
-
-  const open = (next: keyof typeof PAGES) => {
-    setPage(next);
-    setPageVisible(true);
-  };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -173,21 +160,20 @@ export default function SettingsScreen() {
             title: 'About',
             footer: `Thrive, a Mastodon client. Version ${version()}.`,
             rows: [
-              {
-                type: 'button',
-                key: 'privacy',
-                label: PAGES.privacy.title,
-                ios: 'lock.shield.fill',
-                android: 'privacy-tip',
-                onPress: () => open('privacy'),
-              },
+              screen(
+                '/privacy',
+                'Privacy Policy',
+                'What Thrive collects, and why',
+                'lock.shield.fill',
+                'privacy-tip'
+              ),
               {
                 type: 'button',
                 key: 'help',
-                label: PAGES.help.title,
+                label: HELP.title,
                 ios: 'questionmark.circle.fill',
                 android: 'help',
-                onPress: () => open('help'),
+                onPress: () => setHelpVisible(true),
               },
             ],
           },
@@ -195,11 +181,11 @@ export default function SettingsScreen() {
       />
 
       <ConfirmModal
-        visible={pageVisible}
-        title={PAGES[page].title}
-        message={PAGES[page].message}
+        visible={helpVisible}
+        title={HELP.title}
+        message={HELP.message}
         confirmLabel="OK"
-        onConfirm={() => setPageVisible(false)}
+        onConfirm={() => setHelpVisible(false)}
       />
     </View>
   );
