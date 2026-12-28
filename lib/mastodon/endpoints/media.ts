@@ -1,7 +1,6 @@
-import { uploadFormData, put, get } from '../client';
+import { sendForm, put, get } from '../client';
 import { mapMediaAttachment } from '../mappers';
 import type { MastodonMediaAttachment } from '@/types/mastodon';
-import { Platform } from 'react-native';
 
 /** How long to wait for the server to finish transcoding before giving up. */
 const PROCESSING_TIMEOUT_MS = 60_000;
@@ -69,22 +68,12 @@ export async function uploadMedia(
   description?: string,
   options: { waitForProcessing?: boolean } = {}
 ): Promise<MastodonMediaAttachment> {
-  const formData = new FormData();
-
-  const filename = uri.split('/').pop() || 'upload';
-
-  // React Native needs the file object format for FormData
-  formData.append('file', {
-    uri: Platform.OS === 'web' ? uri : uri,
-    type: mimeType,
-    name: filename,
-  } as any);
-
-  if (description) {
-    formData.append('description', description);
-  }
-
-  const raw = await uploadFormData<any>('/api/v2/media', formData);
+  const raw = await sendForm<any>(
+    'POST',
+    '/api/v2/media',
+    { description: description || undefined },
+    { file: { uri, mimeType } }
+  );
   const attachment = mapMediaAttachment(raw);
 
   if (options.waitForProcessing === false) return attachment;

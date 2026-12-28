@@ -22,7 +22,12 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { IconSymbol } from '@/components/IconSymbol';
 import ActionSheet from '@/components/ActionSheet';
 import { MastodonAccount } from '@/types/mastodon';
-import { verifyCredentials, updateCredentials, UpdateCredentialsData } from '@/lib/mastodon';
+import {
+  verifyCredentials,
+  updateCredentials,
+  type UpdateCredentialsData,
+  type UploadFile,
+} from '@/lib/mastodon';
 
 function resolveImageSource(source: string | number | ImageSourcePropType | undefined): ImageSourcePropType {
   if (!source) return { uri: '' };
@@ -51,8 +56,9 @@ export default function EditProfileScreen() {
   const [bot, setBot] = useState(false);
 
   // Track if images were changed
-  const [avatarChanged, setAvatarChanged] = useState(false);
-  const [headerChanged, setHeaderChanged] = useState(false);
+  // Set once a new picture has been chosen, to send when saving.
+  const [newAvatar, setNewAvatar] = useState<UploadFile | null>(null);
+  const [newHeader, setNewHeader] = useState<UploadFile | null>(null);
 
   const isDark = colorScheme === 'dark';
   const theme = isDark ? colors.dark : colors.light;
@@ -90,6 +96,17 @@ export default function EditProfileScreen() {
     setImagePickerVisible(true);
   };
 
+  const applyPicture = (asset: ImagePicker.ImagePickerAsset) => {
+    const file = { uri: asset.uri, mimeType: asset.mimeType || 'image/jpeg' };
+    if (imagePickerTarget === 'avatar') {
+      setAvatarUri(asset.uri);
+      setNewAvatar(file);
+    } else {
+      setHeaderUri(asset.uri);
+      setNewHeader(file);
+    }
+  };
+
   const pickImageFromGallery = async () => {
     setImagePickerVisible(false);
 
@@ -105,20 +122,10 @@ export default function EditProfileScreen() {
       allowsEditing: true,
       aspect: imagePickerTarget === 'avatar' ? [1, 1] : [3, 1],
       quality: 0.8,
-      base64: true,
     });
 
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      const base64Uri = `data:image/jpeg;base64,${asset.base64}`;
-
-      if (imagePickerTarget === 'avatar') {
-        setAvatarUri(asset.uri);
-        setAvatarChanged(true);
-      } else {
-        setHeaderUri(asset.uri);
-        setHeaderChanged(true);
-      }
+      applyPicture(result.assets[0]);
     }
   };
 
@@ -136,19 +143,10 @@ export default function EditProfileScreen() {
       allowsEditing: true,
       aspect: imagePickerTarget === 'avatar' ? [1, 1] : [3, 1],
       quality: 0.8,
-      base64: true,
     });
 
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-
-      if (imagePickerTarget === 'avatar') {
-        setAvatarUri(asset.uri);
-        setAvatarChanged(true);
-      } else {
-        setHeaderUri(asset.uri);
-        setHeaderChanged(true);
-      }
+      applyPicture(result.assets[0]);
     }
   };
 
@@ -165,23 +163,8 @@ export default function EditProfileScreen() {
         bot,
       };
 
-      // If avatar changed, we need to get the base64 data
-      if (avatarChanged && avatarUri) {
-        // Re-pick the image to get base64 if we don't have it
-        // For now, we'll read from the URI
-        const response = await fetch(avatarUri);
-        const blob = await response.blob();
-        const base64 = await blobToBase64(blob);
-        data.avatar = base64;
-      }
-
-      // If header changed, we need to get the base64 data
-      if (headerChanged && headerUri) {
-        const response = await fetch(headerUri);
-        const blob = await response.blob();
-        const base64 = await blobToBase64(blob);
-        data.header = base64;
-      }
+      if (newAvatar) data.avatar = newAvatar;
+      if (newHeader) data.header = newHeader;
 
       await updateCredentials(data);
       console.log('Profile saved successfully');
@@ -195,17 +178,6 @@ export default function EditProfileScreen() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const blobToBase64 = (blob: Blob): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        resolve(reader.result as string);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
   };
 
   const headerRight = useCallback(() => (

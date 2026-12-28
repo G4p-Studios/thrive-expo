@@ -30,7 +30,8 @@ export {
   NotAuthenticatedError,
   authenticatedFetch,
   mastodonFetch,
-  uploadFormData,
+  sendForm,
+  type UploadFile,
   getPaginated,
   parseLinkHeader,
 } from './client';

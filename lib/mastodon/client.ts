@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { getAccessToken, getInstanceUrl } from './storage';
 
 export class MastodonAPIError extends Error {
@@ -323,45 +324,71 @@ export async function put<T>(
   return authenticatedFetch<T>(endpoint, { method: 'PUT', body });
 }
 
+/** A file on this device, to send to the server. */
+export interface UploadFile {
+  uri: string;
+  mimeType: string;
+}
+
 /**
- * Upload FormData (multipart) to the Mastodon API
- * Does NOT set Content-Type header — fetch auto-sets the multipart boundary
+ * Send a form with files in it.
+ *
+ * This goes through XMLHttpRequest because the `fetch` that Expo provides can't
+ * send a file by its address: it fails with "Unsupported FormDataPart
+ * implementation". React Native's own uploader can, and reads the file natively,
+ * so a long video never has to be copied into JavaScript.
  */
-export async function uploadFormData<T>(
+export async function sendForm<T>(
+  method: 'POST' | 'PATCH',
   endpoint: string,
-  formData: FormData
+  fields: Record<string, string | undefined>,
+  files: Record<string, UploadFile | undefined>
 ): Promise<T> {
-  const [instanceUrl, accessToken] = await Promise.all([
-    getInstanceUrl(),
-    getAccessToken(),
-  ]);
+  const [instanceUrl, accessToken] = await Promise.all([getInstanceUrl(), getAccessToken()]);
 
   if (!instanceUrl || !accessToken) {
     throw new NotAuthenticatedError();
   }
 
-  const url = `${instanceUrl}${endpoint}`;
-  console.log(`[Mastodon] POST (multipart) ${endpoint}`);
+  const form = new FormData();
+  for (const [name, file] of Object.entries(files)) {
+    if (!file) continue;
+    const filename = file.uri.split('/').pop() || 'upload';
+    if (Platform.OS === 'web') {
+      const blob = await (await fetch(file.uri)).blob();
+      form.append(name, blob, filename);
+    } else {
+      form.append(name, { uri: file.uri, type: file.mimeType, name: filename } as any);
+    }
+  }
+  for (const [name, value] of Object.entries(fields)) {
+    if (value !== undefined) form.append(name, value);
+  }
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: formData,
+  console.log(`[Mastodon] ${method} (form) ${endpoint}`);
+
+  return new Promise<T>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(method, `${instanceUrl}${endpoint}`);
+    // No Content-Type: it needs a boundary that only the uploader knows.
+    request.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+
+    request.onload = () => {
+      const { status, statusText, responseText } = request;
+      if (status < 200 || status >= 300) {
+        console.error(`[Mastodon] ${status} ${endpoint}:`, responseText);
+        reject(new MastodonAPIError(status, statusText, responseText));
+        return;
+      }
+      try {
+        resolve(responseText ? JSON.parse(responseText) : ({} as T));
+      } catch {
+        reject(new Error('The server sent back something Thrive could not read.'));
+      }
+    };
+    request.onerror = () =>
+      reject(new Error('The file could not be sent. Check your connection and try again.'));
+
+    request.send(form);
   });
-
-  if (!response.ok) {
-    const text = await response.text();
-    console.error(`[Mastodon] ${response.status} ${endpoint}:`, text);
-    throw new MastodonAPIError(response.status, response.statusText, text);
-  }
-
-  if (response.status === 204) {
-    return {} as T;
-  }
-
-  const data = await response.json();
-  console.log(`[Mastodon] ${endpoint} OK`);
-  return data;
 }

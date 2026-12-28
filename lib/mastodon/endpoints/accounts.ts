@@ -1,4 +1,4 @@
-import { get, post, patch, getPaginated, type PageCursor } from '../client';
+import { get, post, patch, getPaginated, sendForm, type PageCursor, type UploadFile } from '../client';
 import { mapAccount, mapPost, mapRelationship } from '../mappers';
 import { getInstanceUrl, setAccountCache } from '../storage';
 import type { MastodonAccount, MastodonPost, MastodonRelationship } from '@/types/mastodon';
@@ -102,8 +102,8 @@ export async function getBookmarks(cursor?: PageCursor | null): Promise<PostsPag
 export interface UpdateCredentialsData {
   displayName?: string;
   note?: string;
-  avatar?: string; // base64 data URI
-  header?: string; // base64 data URI
+  avatar?: UploadFile;
+  header?: UploadFile;
   locked?: boolean;
   discoverable?: boolean;
   bot?: boolean;
@@ -117,19 +117,13 @@ export async function updateCredentials(data: UpdateCredentialsData): Promise<Ma
   const instanceUrl = await getInstanceUrl() || '';
 
   // Convert camelCase to snake_case for the API
-  const body: Record<string, unknown> = {};
+  const body: Record<string, string | boolean> = {};
 
   if (data.displayName !== undefined) {
     body.display_name = data.displayName;
   }
   if (data.note !== undefined) {
     body.note = data.note;
-  }
-  if (data.avatar !== undefined) {
-    body.avatar = data.avatar;
-  }
-  if (data.header !== undefined) {
-    body.header = data.header;
   }
   if (data.locked !== undefined) {
     body.locked = data.locked;
@@ -141,7 +135,17 @@ export async function updateCredentials(data: UpdateCredentialsData): Promise<Ma
     body.bot = data.bot;
   }
 
-  const raw = await patch<any>('/api/v1/accounts/update_credentials', body);
+  const endpoint = '/api/v1/accounts/update_credentials';
+  const { avatar, header } = data;
+  const raw =
+    avatar || header
+      ? await sendForm<any>(
+          'PATCH',
+          endpoint,
+          Object.fromEntries(Object.entries(body).map(([name, value]) => [name, String(value)])),
+          { avatar, header }
+        )
+      : await patch<any>(endpoint, body);
   const account = mapAccount(raw, instanceUrl);
 
   // Update the cached account data

@@ -23,6 +23,7 @@ import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   uploadMedia,
+  type UploadFile,
   updateMediaDescription,
   buildReplyMentions,
   formatMentionPrefix,
@@ -189,6 +190,9 @@ export default function ComposeModal({
   const quoteSupported = useQuoteSupport();
 
   const [poll, setPoll] = useState<PollInput | null>(null);
+
+  /** Files that would not upload, to try again. */
+  const [unsentFiles, setUnsentFiles] = useState<UploadFile[]>([]);
 
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   /** Asking whether to keep a draft. */
@@ -432,6 +436,7 @@ export default function ComposeModal({
   const resetComposer = () => {
     setContent('');
     setError('');
+    setUnsentFiles([]);
     setMediaAttachments([]);
     setCwEnabled(false);
     setSpoilerText('');
@@ -645,7 +650,7 @@ export default function ComposeModal({
   };
 
   /** Upload files one after another, keeping the ones that work if one doesn't. */
-  const attachFiles = async (files: { uri: string; mimeType: string }[]) => {
+  const attachFiles = async (files: UploadFile[]) => {
     const room = maxAttachments - mediaAttachments.length;
     if (room <= 0) {
       setError(`You can attach up to ${maxAttachments} ${maxAttachments === 1 ? 'file' : 'files'}`);
@@ -654,18 +659,25 @@ export default function ComposeModal({
 
     setUploadingMedia(true);
     setError('');
+    setUnsentFiles([]);
+    const sending = files.slice(0, room);
+    let sent = 0;
     try {
-      for (const { uri, mimeType } of files.slice(0, room)) {
+      for (const { uri, mimeType } of sending) {
         const attachment = await uploadMedia(uri, mimeType);
+        sent += 1;
         invalidateIdempotencyKey();
         setMediaAttachments(prev => [...prev, attachment]);
       }
-      const count = Math.min(files.length, room);
       AccessibilityInfo.announceForAccessibility(
-        count === 1 ? 'Attachment added' : `${count} attachments added`
+        sent === 1 ? 'Attachment added' : `${sent} attachments added`
       );
     } catch (error: any) {
-      setError(error.message || 'Failed to upload media');
+      const message = error.message || 'Failed to upload media';
+      setError(message);
+      // A recording exists nowhere else, so keep hold of what didn't go.
+      setUnsentFiles(sending.slice(sent));
+      AccessibilityInfo.announceForAccessibility(message);
     } finally {
       setUploadingMedia(false);
     }
@@ -1078,6 +1090,17 @@ export default function ComposeModal({
             <View style={styles.errorContainer}>
               <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
             </View>
+          ) : null}
+          {unsentFiles.length > 0 && !uploadingMedia ? (
+            <TouchableOpacity
+              style={[styles.retryButton, { borderColor: theme.border }]}
+              onPress={() => attachFiles(unsentFiles)}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Try uploading again"
+            >
+              <Text style={[styles.retryText, { color: theme.primary }]}>Try uploading again</Text>
+            </TouchableOpacity>
           ) : null}
         </ScrollView>
 
@@ -1608,5 +1631,16 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 14,
     textAlign: 'center',
+  },
+  retryButton: {
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  retryText: {
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
