@@ -1,4 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { getPlayCount, isMediaPlaying } from '@/lib/media/player';
 
 /**
  * Sounds the operating system plays for notifications.
@@ -73,9 +74,13 @@ export type InAppSound = keyof typeof IN_APP_SOUNDS;
  */
 const players = new Map<InAppSound, AudioPlayer>();
 let audioModeReady = false;
+let playCountWhenReady = 0;
 
 async function ensureAudioMode(): Promise<void> {
-  if (audioModeReady) return;
+  // Audio and video set the mode up for themselves. Changing it under them would
+  // silence them, so leave it alone, and put ours back once they are done.
+  if (isMediaPlaying()) return;
+  if (audioModeReady && playCountWhenReady === getPlayCount()) return;
 
   // Mix with whatever else is playing and honour the silent switch, so Thrive
   // never ducks someone's music to play a tick.
@@ -85,6 +90,7 @@ async function ensureAudioMode(): Promise<void> {
     interruptionMode: 'mixWithOthers',
   });
   audioModeReady = true;
+  playCountWhenReady = getPlayCount();
 }
 
 /**
@@ -102,7 +108,10 @@ export async function playInAppSound(name: InAppSound): Promise<void> {
 
     let player = players.get(name);
     if (!player) {
-      player = createAudioPlayer(source);
+      player = createAudioPlayer(source, {
+        // Otherwise the end of a sound also stops any audio or video playing.
+        keepAudioSessionActive: true,
+      });
       players.set(name, player);
     } else {
       // Rewind, so a rapid second trigger restarts rather than doing nothing.

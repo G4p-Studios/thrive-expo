@@ -11,11 +11,10 @@ import {
   RefreshControl,
   ActivityIndicator,
   Platform,
-  Modal,
-  TextInput,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
-import KeyboardSafeView from '@/components/KeyboardSafeView';
+import ConfirmModal from '@/components/ConfirmModal';
+import PromptModal from '@/components/PromptModal';
 import { IconSymbol } from '@/components/IconSymbol';
 import { getLists, createList, deleteList } from '@/lib/mastodon';
 import { MastodonList } from '@/types/mastodon';
@@ -27,7 +26,8 @@ export default function ListsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
-  const [newListTitle, setNewListTitle] = useState('');
+  // Kept when a feed could not be made, so the name isn't lost.
+  const [unsavedName, setUnsavedName] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [errorModalVisible, setErrorModalVisible] = useState(false);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
@@ -60,10 +60,11 @@ export default function ListsScreen() {
     }
   }, [refreshing]);
 
-  const handleCreateList = async () => {
-    const trimmedTitle = newListTitle.trim();
+  const handleCreateList = async (name: string) => {
+    setCreateModalVisible(false);
+    const trimmedTitle = name.trim();
     if (!trimmedTitle) {
-      setErrorMessage('Please enter a list name');
+      setErrorMessage('A custom feed needs a name.');
       setErrorModalVisible(true);
       return;
     }
@@ -73,10 +74,10 @@ export default function ListsScreen() {
       const newList = await createList(trimmedTitle);
       console.log('List created successfully:', newList.id);
       setLists((prev) => [newList, ...prev]);
-      setNewListTitle('');
-      setCreateModalVisible(false);
+      setUnsavedName('');
     } catch (error: any) {
       console.error('Failed to create list:', error);
+      setUnsavedName(trimmedTitle);
       setErrorMessage(error.message || 'Failed to create list');
       setErrorModalVisible(true);
     }
@@ -235,145 +236,38 @@ export default function ListsScreen() {
       </TouchableOpacity>
 
       {/* Create List Modal */}
-      <Modal
+      <PromptModal
         visible={createModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCreateModalVisible(false)}
-      >
-        <KeyboardSafeView style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Create New Custom Feed
-            </Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.background, color: theme.text, borderColor: theme.border }]}
-              placeholder="Custom feed name"
-              placeholderTextColor={theme.textSecondary}
-              value={newListTitle}
-              onChangeText={setNewListTitle}
-              autoFocus
-              accessible={true}
-              accessibilityLabel="Custom feed name input"
-              accessibilityHint="Enter a name for your new custom feed"
-            />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonCancel, { borderColor: theme.border }]}
-                onPress={() => {
-                  setCreateModalVisible(false);
-                  setNewListTitle('');
-                }}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                accessibilityHint="Double tap to cancel"
-              >
-                <Text style={[styles.modalButtonTextCancel, { color: theme.text }]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: theme.primary }]}
-                onPress={handleCreateList}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Create custom feed"
-                accessibilityHint="Double tap to create the custom feed"
-              >
-                <Text style={styles.modalButtonTextConfirm}>Create</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardSafeView>
-      </Modal>
+        title="New custom feed"
+        fieldLabel="Custom feed name"
+        confirmLabel="Create"
+        defaultValue={unsavedName}
+        onSubmit={handleCreateList}
+        onCancel={() => setCreateModalVisible(false)}
+      />
 
       {/* Delete Confirmation Modal */}
-      <Modal
+      <ConfirmModal
         visible={deleteConfirmVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteConfirmVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="warning"
-              size={48}
-              color={theme.warning}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Delete Custom Feed?
-            </Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              Are you sure you want to delete this custom feed? This action cannot be undone.
-            </Text>
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonCancel, { borderColor: theme.border }]}
-                onPress={() => {
-                  setDeleteConfirmVisible(false);
-                  setListToDelete(null);
-                }}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                accessibilityHint="Double tap to cancel deletion"
-              >
-                <Text style={[styles.modalButtonTextCancel, { color: theme.text }]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: theme.error }]}
-                onPress={handleDeleteList}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Delete"
-                accessibilityHint="Double tap to confirm deletion"
-              >
-                <Text style={styles.modalButtonTextConfirm}>Delete</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title="Delete this custom feed?"
+        message="This can’t be undone."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleDeleteList}
+        onCancel={() => {
+          setDeleteConfirmVisible(false);
+          setListToDelete(null);
+        }}
+      />
 
       {/* Error Modal */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="error"
-              size={48}
-              color={theme.error}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Error</Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-              accessibilityHint="Double tap to close"
-            >
-              <Text style={styles.modalButtonTextConfirm}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </View>
   );
 }
@@ -440,62 +334,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  input: {
-    width: '100%',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    fontSize: 16,
-    marginBottom: 24,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  modalButtonCancel: {
-    borderWidth: 1,
-  },
-  modalButtonTextCancel: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalButtonConfirm: {
-  },
-  modalButtonTextConfirm: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

@@ -10,9 +10,9 @@ import {
   useColorScheme,
   Platform,
   Switch,
-  Modal,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import { IconSymbol } from '@/components/IconSymbol';
 
 export default function SettingsScreen() {
@@ -22,6 +22,8 @@ export default function SettingsScreen() {
   const [showSensitiveContent, setShowSensitiveContent] = useState(false);
   const [infoModalVisible, setInfoModalVisible] = useState(false);
   const [infoMessage, setInfoMessage] = useState('');
+  // The first line is the title.
+  const [infoTitle, ...infoBody] = infoMessage.split('\n');
 
   const isDark = colorScheme === 'dark';
   const theme = isDark ? colors.dark : colors.light;
@@ -534,37 +536,13 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {/* Info Modal */}
-      <Modal
+      <ConfirmModal
         visible={infoModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setInfoModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="info.circle"
-              android_material_icon_name="info"
-              size={48}
-              color={theme.primary}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              {infoMessage}
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setInfoModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-              accessibilityHint="Double tap to close"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title={infoTitle}
+        message={infoBody.join('\n').trim()}
+        confirmLabel="OK"
+        onConfirm={() => setInfoModalVisible(false)}
+      />
     </View>
   );
 }
@@ -608,34 +586,5 @@ const styles = StyleSheet.create({
   },
   settingDescription: {
     fontSize: 14,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-    lineHeight: 24,
-  },
-  modalButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  modalButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

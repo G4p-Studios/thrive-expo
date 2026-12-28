@@ -7,11 +7,9 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  TouchableOpacity,
   useColorScheme,
   RefreshControl,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
 import ComposeModal, { ComposeSubmission } from '@/components/ComposeModal';
@@ -41,7 +39,6 @@ import {
 } from '@/lib/mastodon';
 import { MastodonPost } from '@/types/mastodon';
 import type { MastodonTranslation } from '@/lib/mastodon';
-import { IconSymbol } from '@/components/IconSymbol';
 
 interface ThreadItem {
   post: MastodonPost;
@@ -398,6 +395,7 @@ export default function PostDetailScreen() {
           onPress={handlePostPress}
           translation={translations[item.post.id]}
           readHandles
+          playsFullScreen
         />
         {/* Secondary actions sit behind a menu so Report isn't a stray tap
             away from reply and boost. */}
@@ -506,37 +504,13 @@ export default function PostDetailScreen() {
       )}
 
       {/* Error Modal */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="error"
-              size={48}
-              color={theme.error}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Error</Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </View>
   );
 }
@@ -585,38 +559,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 24,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  modalButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

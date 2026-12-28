@@ -8,10 +8,10 @@ import {
   useColorScheme,
   RefreshControl,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import { IconSymbol } from '@/components/IconSymbol';
 import { getDomainBlocks, unblockDomain, type PageCursor } from '@/lib/mastodon';
 
@@ -174,69 +174,22 @@ export default function BlockedDomainsScreen() {
       />
 
       {/* Unblocking does not restore the followers the block removed, so confirm. */}
-      <Modal
+      <ConfirmModal
         visible={confirming !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setConfirming(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Unblock {confirming}?
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>
-              You will see posts from this server again and its people can follow you. Followers
-              removed by the block are not restored.
-            </Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalButton, { borderColor: theme.border }]}
-                onPress={() => setConfirming(null)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-              >
-                <Text style={[styles.modalButtonText, { color: theme.text }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: theme.primary, borderColor: theme.primary }]}
-                onPress={() => confirming && handleUnblock(confirming)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Unblock"
-              >
-                <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>Unblock</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title={`Unblock ${confirming}?`}
+        message="You will see posts from this server again and its people can follow you. Followers removed by the block are not restored."
+        confirmLabel="Unblock"
+        onConfirm={() => confirming && handleUnblock(confirming)}
+        onCancel={() => setConfirming(null)}
+      />
 
-      <Modal
+      <ConfirmModal
         visible={!!errorMessage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorMessage('')}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Something went wrong
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary, borderColor: theme.primary }]}
-              onPress={() => setErrorMessage('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorMessage('')}
+      />
     </View>
   );
 }
@@ -268,22 +221,4 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
   emptyBody: { fontSize: 14, lineHeight: 19, textAlign: 'center' },
   emptyContent: { flexGrow: 1, justifyContent: 'center' },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: { borderRadius: 14, borderWidth: 1, padding: 20, gap: 10 },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  modalButtonText: { fontSize: 15, fontWeight: '600' },
 });

@@ -30,6 +30,8 @@ import MediaPlayer from '@/components/MediaPlayer';
 import EmojiText, { stripEmojiColons } from '@/components/EmojiText';
 import ActionSheet from '@/components/ActionSheet';
 import { playInAppSound } from '@/lib/notifications';
+import { describeAttachments, playActions } from '@/lib/media/attachments';
+import { openFullScreen, playMedia, toggleMedia, usePlayingId } from '@/lib/media/player';
 import { VisibleAccessibilityFrameView } from '@/modules/accessibility-focus';
 
 // Helper to resolve image sources
@@ -59,9 +61,14 @@ interface PostCardProps {
    * an opened post: in a list, they only slow down getting to the post itself.
    */
   readHandles?: boolean;
+  /**
+   * Open audio and video full screen. Meant for an opened post: in a list they
+   * play in the mini player, so that people can keep reading.
+   */
+  playsFullScreen?: boolean;
 }
 
-function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, onQuote, translation, readHandles = false }: PostCardProps) {
+function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, onQuote, translation, readHandles = false, playsFullScreen = false }: PostCardProps) {
   const colorScheme = useColorScheme();
   const router = useRouter();
   const theme = colorScheme === 'dark' ? colors.dark : colors.light;
@@ -326,7 +333,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
           `${media.length} hidden attachment${media.length > 1 ? 's' : ''}`
         );
       } else {
-        const descs = media.slice(0, 4).map((m, i) => m.description || `Image ${i + 1}`);
+        const descs = describeAttachments(media.slice(0, 4));
         parts.push(`${media.length} attachment${media.length > 1 ? 's' : ''}: ${descs.join(', ')}`);
       }
     }
@@ -374,9 +381,31 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     return joinSpokenParts(parts);
   }, [isBoost, boosterDisplayName, displayName, timeAgo, displayContent, actualPost.mediaAttachments, repliesCount, reblogsCount, favouritesCount, favourited, reblogged, bookmarked, hasContentWarning, spoilerText, bodyHidden, mediaHidden, poll, pollShowsResults, pollExpired, pollSelection, pollTotalVotes, actualPost.account.acct, warnFilter, actualPost.emojis, card, translation, quoteLabel, readHandles, actualPost.editedAt]);
 
+  const plays = useMemo(
+    () => (mediaHidden ? [] : playActions(actualPost.mediaAttachments, displayName, playsFullScreen)),
+    [mediaHidden, actualPost.mediaAttachments, displayName, playsFullScreen]
+  );
+  const playingId = usePlayingId(plays.map(play => play.media.id));
+
+  const handlePlay = useCallback((mediaId: string) => {
+    const media = plays.find(play => play.media.id === mediaId)?.media;
+    if (!media) return;
+    if (playsFullScreen) {
+      playMedia(media);
+      openFullScreen();
+    } else {
+      toggleMedia(media);
+    }
+  }, [plays, playsFullScreen]);
+
   // Accessibility actions with dynamic labels
   const accessibilityActions = useMemo(() => {
     const actions = [
+      // The players are inside the card, where a screen reader can't get to them.
+      ...plays.map(({ name, media }) => ({
+        name: `play-${media.id}`,
+        label: `${!playsFullScreen && media.id === playingId ? 'Pause' : 'Play'} ${name}`,
+      })),
       { name: 'reply', label: 'Reply' },
       // Boost stays direct here even though the button opens a menu: the
       // actions rotor is already a menu, and putting another one inside it
@@ -417,13 +446,17 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     actions.push({ name: 'profile', label: `View ${readHandles ? `@${actualPost.account.acct}` : displayName}'s profile` });
     actions.push({ name: 'share', label: 'Share' });
     return actions;
-  }, [onQuote, reblogged, favourited, bookmarked, onBookmark, hasContentWarning, hasSensitiveMedia, revealed, poll, pollVotable, pollSelection, bodyHidden, actualPost.account.acct, displayName, readHandles, warnFilter, blurFilter, card]);
+  }, [plays, playingId, playsFullScreen, onQuote, reblogged, favourited, bookmarked, onBookmark, hasContentWarning, hasSensitiveMedia, revealed, poll, pollVotable, pollSelection, bodyHidden, actualPost.account.acct, displayName, readHandles, warnFilter, blurFilter, card]);
 
   const onAccessibilityAction = useCallback((event: { nativeEvent: { actionName: string } }) => {
     const action = event.nativeEvent.actionName;
 
     if (action === 'poll-submit') {
       submitPollVote(pollSelection);
+      return;
+    }
+    if (action.startsWith('play-')) {
+      handlePlay(action.slice('play-'.length));
       return;
     }
     if (action.startsWith('poll-')) {
@@ -463,7 +496,7 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
         handleShare();
         break;
     }
-  }, [handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
+  }, [handlePlay, handleReply, handleReblog, handleQuote, handleFavourite, handleBookmark, handleShare, toggleReveal, submitPollVote, handlePollOptionPress, handleAccountPress, handleCardPress, pollSelection, reblogged, favourited, bookmarked]);
 
   // VoiceOver can't move past an element taller than the visible screen: on a
   // long post the next swipe leaves the list for the tab bar. So on iOS the
@@ -807,7 +840,12 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
           <View style={styles.mediaContainer} importantForAccessibility="no-hide-descendants">
             {actualPost.mediaAttachments.slice(0, 4).map((media, index) => (
               media.type === 'video' || media.type === 'gifv' || media.type === 'audio' ? (
-                <MediaPlayer key={media.id || index} attachment={media} />
+                <MediaPlayer
+                  key={media.id || index}
+                  attachment={media}
+                  playing={!playsFullScreen && media.id === playingId}
+                  onPress={() => handlePlay(media.id)}
+                />
               ) : (
                 <Image
                   key={media.id || index}

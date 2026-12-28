@@ -18,6 +18,7 @@ import {
   setAudioModeAsync,
 } from 'expo-audio';
 import { colors } from '@/styles/commonStyles';
+import { pausePlayer } from '@/lib/media/player';
 import { IconSymbol } from '@/components/IconSymbol';
 
 interface AudioRecorderProps {
@@ -62,6 +63,7 @@ export default function AudioRecorder({ visible, onClose, onRecordingComplete }:
       const { granted } = await requestRecordingPermissionsAsync();
       if (!granted) return;
 
+      pausePlayer();
       await setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,

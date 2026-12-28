@@ -9,9 +9,9 @@ import {
   useColorScheme,
   RefreshControl,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import ComposeModal, { ComposeSubmission } from '@/components/ComposeModal';
 import PostCard from '@/components/PostCard';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -441,34 +441,13 @@ export default function HomeScreen() {
       />
 
       {/* Error Modal */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: bgColor }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="error"
-              size={48}
-              color="#ff3b30"
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: textColor }]}>Error</Text>
-            <Text style={[styles.modalMessage, { color: textColor }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={styles.modalButton}
-              onPress={() => setErrorModalVisible(false)}
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </View>
   );
 }
@@ -512,40 +491,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   connectButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButton: {
-    backgroundColor: colors.light.primary,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  modalButtonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',

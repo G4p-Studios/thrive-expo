@@ -11,9 +11,10 @@ import {
   Image,
   ImageSourcePropType,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
+import { closePlayer } from '@/lib/media/player';
 import { IconSymbol } from '@/components/IconSymbol';
 import { MastodonAccount } from '@/types/mastodon';
 import { verifyCredentials, signOut, getAccountCache, getInstanceUrl } from '@/lib/mastodon';
@@ -40,8 +41,6 @@ export default function ProfileScreen() {
   const [account, setAccount] = useState<MastodonAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [errorModalVisible, setErrorModalVisible] = useState(false);
 
   const isDark = colorScheme === 'dark';
   const theme = isDark ? colors.dark : colors.light;
@@ -92,6 +91,7 @@ export default function ProfileScreen() {
 
   const handleSignOut = async () => {
     setSignOutModalVisible(false);
+    closePlayer();
     setLoading(true);
 
     try {
@@ -265,88 +265,15 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {/* Sign out confirmation */}
-      <Modal
+      <ConfirmModal
         visible={signOutModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSignOutModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="warning"
-              size={48}
-              color={theme.warning}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>
-              Sign out?
-            </Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              You will need to sign in again to use Thrive. Your posts and account are not affected.
-            </Text>
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonCancel, { borderColor: theme.border }]}
-                onPress={() => setSignOutModalVisible(false)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                accessibilityHint="Double tap to stay signed in"
-              >
-                <Text style={[styles.modalButtonTextCancel, { color: theme.text }]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: theme.error }]}
-                onPress={handleSignOut}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Sign out"
-                accessibilityHint="Double tap to confirm signing out"
-              >
-                <Text style={styles.modalButtonTextConfirm}>Sign out</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Error Modal */}
-      <Modal
-        visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="info.circle"
-              android_material_icon_name="info"
-              size={48}
-              color={theme.primary}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Info</Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalButton, styles.modalButtonConfirm, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-              accessibilityHint="Double tap to close"
-            >
-              <Text style={styles.modalButtonTextConfirm}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Sign out?"
+        message="You will need to sign in again to use Thrive. Your posts and account are not affected."
+        confirmLabel="Sign out"
+        destructive
+        onConfirm={handleSignOut}
+        onCancel={() => setSignOutModalVisible(false)}
+      />
     </View>
   );
 }
@@ -440,54 +367,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   signOutButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  modalButtonCancel: {
-    borderWidth: 1,
-  },
-  modalButtonTextCancel: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalButtonConfirm: {
-  },
-  modalButtonTextConfirm: {
-    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },

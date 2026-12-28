@@ -10,9 +10,9 @@ import {
   RefreshControl,
   ActivityIndicator,
   Image,
-  Modal,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import PostCard from '@/components/PostCard';
 import CollectionRow from '@/components/CollectionRow';
 import ReportModal from '@/components/ReportModal';
@@ -705,101 +705,43 @@ export default function AccountScreen() {
       )}
 
       {/* Confirmation for the two actions that change what you can see */}
-      <Modal
+      <ConfirmModal
         visible={confirming !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setConfirming(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              {confirming === 'domain'
-                ? `Block everyone on ${accountDomain}?`
-                : confirming === 'block'
-                  ? 'Block this account?'
-                  : 'Mute this account?'}
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>
-              {confirming === 'domain'
-                ? `This hides every account on ${accountDomain}, not just @${account?.acct}. Any followers you have there are removed, and unblocking later does not bring them back.`
-                : confirming === 'block'
-                  ? `@${account?.acct} will not be able to follow you or see your posts, and you will not see theirs. They are not told.`
-                  : `You will stop seeing posts from @${account?.acct} in your timelines. They are not told, and you stay connected.`}
-            </Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalButton, { borderColor: theme.border }]}
-                onPress={() => setConfirming(null)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-              >
-                <Text style={[styles.modalButtonText, { color: theme.text }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: theme.error, borderColor: theme.error }]}
-                onPress={
-                  confirming === 'domain'
-                    ? handleToggleDomainBlock
-                    : confirming === 'block'
-                      ? handleToggleBlock
-                      : handleToggleMute
-                }
-                disabled={busy}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  confirming === 'domain'
-                    ? `Block ${accountDomain}`
-                    : confirming === 'block'
-                      ? 'Block'
-                      : 'Mute'
-                }
-                accessibilityState={{ disabled: busy }}
-              >
-                {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>
-                    {confirming === 'domain'
-                      ? 'Block server'
-                      : confirming === 'block'
-                        ? 'Block'
-                        : 'Mute'}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title={
+          confirming === 'domain'
+            ? `Block everyone on ${accountDomain}?`
+            : confirming === 'block'
+            ? 'Block this account?'
+            : 'Mute this account?'
+        }
+        message={
+          confirming === 'domain'
+            ? `This hides every account on ${accountDomain}, not just @${account?.acct}. Any followers you have there are removed, and unblocking later does not bring them back.`
+            : confirming === 'block'
+            ? `@${account?.acct} will not be able to follow you or see your posts, and you will not see theirs. They are not told.`
+            : `You will stop seeing posts from @${account?.acct} in your timelines. They are not told, and you stay connected.`
+        }
+        confirmLabel={confirming === 'domain' ? 'Block server' : confirming === 'block' ? 'Block' : 'Mute'}
+        destructive={confirming !== 'mute'}
+        busy={busy}
+        onConfirm={
+          confirming === 'domain'
+            ? handleToggleDomainBlock
+            : confirming === 'block'
+              ? handleToggleBlock
+              : handleToggleMute
+        }
+        onCancel={() => setConfirming(null)}
+      />
 
       {/* Errors */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Something went wrong
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary, borderColor: theme.primary }]}
-              onPress={() => setErrorModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </View>
   );
 }
@@ -872,28 +814,4 @@ const styles = StyleSheet.create({
   footerLoading: { paddingVertical: 20, alignItems: 'center' },
   emptyContainer: { padding: 32, alignItems: 'center' },
   emptyText: { fontSize: 15, textAlign: 'center' },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 20,
-    gap: 10,
-  },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  modalButtonText: { fontSize: 15, fontWeight: '600' },
 });

@@ -7,11 +7,11 @@ import {
   TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
-  Modal,
   AccessibilityInfo,
 } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   getNotificationPolicy,
@@ -274,32 +274,13 @@ export default function NotificationFilteringScreen() {
         })}
       </ScrollView>
 
-      <Modal
+      <ConfirmModal
         visible={!!errorMessage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorMessage('')}
-      >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}
-          >
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Something went wrong
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorMessage('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorMessage('')}
+      />
     </View>
   );
 }
@@ -365,20 +346,4 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 14, fontWeight: '600' },
   emptyTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
   emptyBody: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: { borderRadius: 14, borderWidth: 1, padding: 20, gap: 10 },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalButton: {
-    marginTop: 6,
-    paddingVertical: 10,
-    borderRadius: 20,
-    alignItems: 'center',
-  },
-  modalButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });

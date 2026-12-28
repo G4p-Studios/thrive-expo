@@ -1,8 +1,6 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  AccessibilityInfo,
-  findNodeHandle,
   View,
   Text,
   StyleSheet,
@@ -12,13 +10,13 @@ import {
   ActivityIndicator,
   Platform,
   ScrollView,
-  Modal,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { registerApp, exchangeCode, normalizeInstanceUrl, getRedirectUri } from '@/lib/mastodon';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -31,17 +29,7 @@ export default function ConnectMastodonScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [errorModalVisible, setErrorModalVisible] = useState(false);
-  const errorTitleRef = useRef<Text>(null);
   const colorScheme = useColorScheme();
-
-  // Move screen reader focus into the error dialog when it opens, so
-  // TalkBack/VoiceOver users hear the error instead of staying on the button.
-  const focusErrorTitle = () => {
-    setTimeout(() => {
-      const node = findNodeHandle(errorTitleRef.current);
-      if (node) AccessibilityInfo.setAccessibilityFocus(node);
-    }, 100);
-  };
 
   const isDark = colorScheme === 'dark';
   const bgColor = isDark ? colors.dark.background : colors.light.background;
@@ -310,47 +298,13 @@ export default function ConnectMastodonScreen() {
       </ScrollView>
 
       {/* Error Modal */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-        onShow={focusErrorTitle}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[styles.modalContent, { backgroundColor: bgColor }]}
-            accessibilityViewIsModal
-          >
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="error"
-              size={48}
-              color="#ff3b30"
-              style={{ marginBottom: 16 }}
-            />
-            <Text
-              ref={errorTitleRef}
-              style={[styles.modalTitle, { color: textColor }]}
-              accessibilityRole="header"
-            >
-              Error
-            </Text>
-            <Text style={[styles.modalMessage, { color: textColor }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={styles.modalButton}
-              onPress={() => setErrorModalVisible(false)}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-              accessibilityHint="Closes this message"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </KeyboardSafeView>
   );
 }
@@ -432,39 +386,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButton: {
-    backgroundColor: colors.light.primary,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  modalButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

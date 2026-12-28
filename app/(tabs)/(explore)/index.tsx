@@ -9,12 +9,13 @@ import {
   useColorScheme,
   RefreshControl,
   ActivityIndicator,
-  Modal,
   TextInput,
   Image,
   ImageSourcePropType,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import Segments from '@/components/Segments';
+import ConfirmModal from '@/components/ConfirmModal';
 import ComposeModal, { ComposeSubmission } from '@/components/ComposeModal';
 import PostCard from '@/components/PostCard';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -44,6 +45,19 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
 }
 
 type ViewMode = 'public' | 'local' | 'search';
+type SearchType = 'accounts' | 'statuses' | 'hashtags';
+
+const VIEW_MODES: { value: ViewMode; label: string }[] = [
+  { value: 'public', label: 'Public' },
+  { value: 'local', label: 'Local' },
+  { value: 'search', label: 'Search' },
+];
+
+const SEARCH_TYPES: { value: SearchType; label: string }[] = [
+  { value: 'statuses', label: 'Posts' },
+  { value: 'accounts', label: 'Accounts' },
+  { value: 'hashtags', label: 'Hashtags' },
+];
 
 export default function ExploreScreen() {
   const colorScheme = useColorScheme();
@@ -63,7 +77,7 @@ export default function ExploreScreen() {
   const quoteSupported = useQuoteSupport();
   const [viewMode, setViewMode] = useState<ViewMode>('public');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchType, setSearchType] = useState<'accounts' | 'statuses' | 'hashtags'>('statuses');
+  const [searchType, setSearchType] = useState<SearchType>('statuses');
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
@@ -449,88 +463,22 @@ export default function ExploreScreen() {
       </View>
 
       {/* View Mode Tabs */}
-      <View style={[styles.tabs, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
-        <TouchableOpacity
-          style={[styles.tab, viewMode === 'public' && styles.tabActive]}
-          onPress={() => handleViewModeChange('public')}
-          accessible={true}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: viewMode === 'public' }}
-          accessibilityLabel="Public timeline"
-        >
-          <Text style={[styles.tabText, { color: viewMode === 'public' ? theme.primary : theme.textSecondary }]}>
-            Public
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, viewMode === 'local' && styles.tabActive]}
-          onPress={() => handleViewModeChange('local')}
-          accessible={true}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: viewMode === 'local' }}
-          accessibilityLabel="Local timeline"
-        >
-          <Text style={[styles.tabText, { color: viewMode === 'local' ? theme.primary : theme.textSecondary }]}>
-            Local
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, viewMode === 'search' && styles.tabActive]}
-          onPress={() => {
-            setViewMode('search');
-            if (searchQuery) handleSearch();
-          }}
-          accessible={true}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: viewMode === 'search' }}
-          accessibilityLabel="Search"
-        >
-          <Text style={[styles.tabText, { color: viewMode === 'search' ? theme.primary : theme.textSecondary }]}>
-            Search
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <Segments
+        options={VIEW_MODES}
+        value={viewMode}
+        onChange={mode => {
+          if (mode !== 'search') {
+            handleViewModeChange(mode);
+            return;
+          }
+          setViewMode('search');
+          if (searchQuery) handleSearch();
+        }}
+      />
 
       {/* Search Type Selector (only visible in search mode) */}
       {viewMode === 'search' && (
-        <View style={[styles.searchTypeTabs, { backgroundColor: theme.background }]}>
-          <TouchableOpacity
-            style={[styles.searchTypeTab, searchType === 'statuses' && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
-            onPress={() => setSearchType('statuses')}
-            accessible={true}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: searchType === 'statuses' }}
-            accessibilityLabel="Search posts"
-          >
-            <Text style={[styles.searchTypeText, { color: searchType === 'statuses' ? theme.primary : theme.textSecondary }]}>
-              Posts
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.searchTypeTab, searchType === 'accounts' && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
-            onPress={() => setSearchType('accounts')}
-            accessible={true}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: searchType === 'accounts' }}
-            accessibilityLabel="Search accounts"
-          >
-            <Text style={[styles.searchTypeText, { color: searchType === 'accounts' ? theme.primary : theme.textSecondary }]}>
-              Accounts
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.searchTypeTab, searchType === 'hashtags' && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
-            onPress={() => setSearchType('hashtags')}
-            accessible={true}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: searchType === 'hashtags' }}
-            accessibilityLabel="Search hashtags"
-          >
-            <Text style={[styles.searchTypeText, { color: searchType === 'hashtags' ? theme.primary : theme.textSecondary }]}>
-              Hashtags
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <Segments options={SEARCH_TYPES} value={searchType} onChange={setSearchType} />
       )}
 
       {/* Content */}
@@ -677,37 +625,13 @@ export default function ExploreScreen() {
       />
 
       {/* Error Modal */}
-      <Modal
+      <ConfirmModal
         visible={errorModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <IconSymbol
-              ios_icon_name="exclamationmark.triangle"
-              android_material_icon_name="error"
-              size={48}
-              color={theme.error}
-              style={{ marginBottom: 16 }}
-            />
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Error</Text>
-            <Text style={[styles.modalMessage, { color: theme.text }]}>
-              {errorMessage}
-            </Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorModalVisible(false)}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="OK"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorModalVisible(false)}
+      />
     </View>
   );
 }
@@ -738,35 +662,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     paddingVertical: 4,
-  },
-  tabs: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  tabActive: {
-    borderBottomWidth: 2,
-  },
-  tabText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  searchTypeTabs: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-  },
-  searchTypeTab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  searchTypeText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   discoverRow: {
     flexDirection: 'row',
@@ -848,38 +743,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 24,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    width: '80%',
-    maxWidth: 400,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  modalMessage: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  modalButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  modalButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

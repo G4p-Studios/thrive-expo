@@ -10,10 +10,11 @@ import {
   ActivityIndicator,
   Image,
   Linking,
-  Modal,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import Segments from '@/components/Segments';
+import ConfirmModal from '@/components/ConfirmModal';
 import PostCard from '@/components/PostCard';
 import {
   getTrendingTags,
@@ -179,28 +180,7 @@ export default function TrendsScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: 'Explore', headerShown: true, headerBackTitle: 'Back' }} />
 
-      <View style={[styles.tabs, { borderBottomColor: theme.border }]}>
-        {SECTIONS.map(option => {
-          const selected = section === option.value;
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.tab, selected && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
-              onPress={() => setSection(option.value)}
-              accessible={true}
-              accessibilityRole="tab"
-              accessibilityLabel={option.label}
-              accessibilityState={{ selected }}
-            >
-              <Text
-                style={[styles.tabText, { color: selected ? theme.primary : theme.textSecondary }]}
-              >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <Segments options={SECTIONS} value={section} onChange={setSection} />
 
       {loading ? (
         <View style={styles.center}>
@@ -291,30 +271,13 @@ export default function TrendsScreen() {
         />
       )}
 
-      <Modal
+      <ConfirmModal
         visible={!!errorMessage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorMessage('')}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Trends unavailable
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorMessage('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Trends unavailable"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorMessage('')}
+      />
     </View>
   );
 }
@@ -322,9 +285,6 @@ export default function TrendsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
-  tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  tabText: { fontSize: 15, fontWeight: '600' },
   row: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
   rowText: { flex: 1, gap: 3 },
   tagName: { fontSize: 17, fontWeight: '700' },
@@ -342,15 +302,4 @@ const styles = StyleSheet.create({
   linkTitle: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
   empty: { padding: 32, alignItems: 'center' },
   emptyText: { fontSize: 15, textAlign: 'center' },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: { borderRadius: 14, borderWidth: 1, padding: 20, gap: 10 },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalButton: { marginTop: 6, paddingVertical: 10, borderRadius: 20, alignItems: 'center' },
-  modalButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });

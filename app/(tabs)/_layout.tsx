@@ -5,6 +5,9 @@ import { Platform, View } from 'react-native';
 // bundle, even though it typechecks.
 import { Tabs, useTheme } from 'expo-router';
 import { IconSymbol } from '@/components/IconSymbol';
+import MiniPlayer from '@/components/MiniPlayer';
+import { useHasMedia } from '@/lib/media/player';
+import { HAS_TAB_ACCESSORY } from '@/utils/nativeTabAccessory';
 
 // Conditionally import NativeTabs only on iOS (SDK 55 API)
 let NativeTabs: typeof import('expo-router/unstable-native-tabs').NativeTabs;
@@ -14,9 +17,22 @@ if (Platform.OS === 'ios') {
   NativeTabs = nativeTabsModule.NativeTabs;
 }
 
+/** The mini player on its place above the tab bar, or beside it once that shrinks. */
+function TabMiniPlayer() {
+  const placement = NativeTabs.BottomAccessory.usePlacement();
+  return <MiniPlayer compact={placement === 'inline'} />;
+}
+
 function IOSTabLayout() {
+  const hasMedia = useHasMedia();
+
   return (
     <NativeTabs>
+      {hasMedia && HAS_TAB_ACCESSORY && (
+        <NativeTabs.BottomAccessory>
+          <TabMiniPlayer />
+        </NativeTabs.BottomAccessory>
+      )}
       <NativeTabs.Trigger name="(home)">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />

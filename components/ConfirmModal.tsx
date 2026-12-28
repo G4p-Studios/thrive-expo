@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
 
-interface ConfirmModalProps {
+export interface ConfirmModalProps {
   visible: boolean;
   title: string;
   message: string;
@@ -22,7 +22,10 @@ interface ConfirmModalProps {
   onCancel?: () => void;
 }
 
-/** A question with an answer and a way out, or a message with an OK button. */
+/**
+ * A question with an answer and a way out, or a message with an OK button.
+ * iPhones use the system's own: see ConfirmModal.ios.tsx.
+ */
 export default function ConfirmModal({
   visible,
   title,
@@ -43,7 +46,9 @@ export default function ConfirmModal({
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
             {title}
           </Text>
-          <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
+          {message ? (
+            <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
+          ) : null}
           <View style={styles.buttons}>
             {onCancel && (
               <TouchableOpacity

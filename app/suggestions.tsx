@@ -6,10 +6,11 @@ import {
   TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import Segments from '@/components/Segments';
+import ConfirmModal from '@/components/ConfirmModal';
 import AccountList from '@/components/AccountList';
 import {
   getSuggestions,
@@ -21,6 +22,11 @@ import {
 import type { MastodonAccount } from '@/types/mastodon';
 
 type Source = 'suggested' | 'directory';
+
+const SOURCES: { value: Source; label: string }[] = [
+  { value: 'suggested', label: 'Suggested' },
+  { value: 'directory', label: 'Directory' },
+];
 
 export default function SuggestionsScreen() {
   const colorScheme = useColorScheme();
@@ -112,34 +118,7 @@ export default function SuggestionsScreen() {
         options={{ title: 'Who to follow', headerShown: true, headerBackTitle: 'Back' }}
       />
 
-      <View style={[styles.tabs, { borderBottomColor: theme.border }]}>
-        {(
-          [
-            { value: 'suggested' as Source, label: 'Suggested', hint: 'Based on who you already interact with' },
-            { value: 'directory' as Source, label: 'Directory', hint: 'People on this server who opted in' },
-          ]
-        ).map(option => {
-          const selected = source === option.value;
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.tab, selected && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
-              onPress={() => setSource(option.value)}
-              accessible={true}
-              accessibilityRole="tab"
-              accessibilityLabel={option.label}
-              accessibilityHint={option.hint}
-              accessibilityState={{ selected }}
-            >
-              <Text
-                style={[styles.tabText, { color: selected ? theme.primary : theme.textSecondary }]}
-              >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <Segments options={SOURCES} value={source} onChange={setSource} />
 
       <AccountList
         accounts={accounts}
@@ -205,39 +184,19 @@ export default function SuggestionsScreen() {
         }}
       />
 
-      <Modal
+      <ConfirmModal
         visible={!!errorMessage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorMessage('')}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Something went wrong
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary }]}
-              onPress={() => setErrorMessage('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={styles.modalButtonText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorMessage('')}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
-  tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  tabText: { fontSize: 15, fontWeight: '600' },
   followButton: {
     paddingHorizontal: 16,
     paddingVertical: 7,
@@ -254,15 +213,4 @@ const styles = StyleSheet.create({
   },
   dismissText: { fontSize: 13, fontWeight: '600' },
   disabled: { opacity: 0.6 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: { borderRadius: 14, borderWidth: 1, padding: 20, gap: 10 },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalButton: { marginTop: 6, paddingVertical: 10, borderRadius: 20, alignItems: 'center' },
-  modalButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });

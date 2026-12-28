@@ -8,10 +8,10 @@ import {
   TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import ConfirmModal from '@/components/ConfirmModal';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
@@ -474,68 +474,23 @@ export default function FilterEditorScreen() {
         )}
       </ScrollView>
 
-      <Modal
+      <ConfirmModal
         visible={confirmDelete}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setConfirmDelete(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Delete “{title}”?
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>
-              Posts matching its words will start appearing again.
-            </Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalButton, { borderColor: theme.border }]}
-                onPress={() => setConfirmDelete(false)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-              >
-                <Text style={[styles.modalButtonText, { color: theme.text }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: theme.error, borderColor: theme.error }]}
-                onPress={handleDelete}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Delete"
-              >
-                <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>Delete</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title={`Delete “${title}”?`}
+        message="Posts matching its words will start appearing again."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
 
-      <Modal
+      <ConfirmModal
         visible={!!errorMessage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setErrorMessage('')}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-              Something went wrong
-            </Text>
-            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>{errorMessage}</Text>
-            <TouchableOpacity
-              style={[styles.modalButton, { backgroundColor: theme.primary, borderColor: theme.primary }]}
-              onPress={() => setErrorMessage('')}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss"
-            >
-              <Text style={[styles.modalButtonText, { color: '#FFFFFF' }]}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Something went wrong"
+        message={errorMessage}
+        confirmLabel="OK"
+        onConfirm={() => setErrorMessage('')}
+      />
     </KeyboardSafeView>
   );
 }
@@ -599,22 +554,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteText: { fontSize: 15, fontWeight: '600' },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 28,
-  },
-  modalCard: { borderRadius: 14, borderWidth: 1, padding: 20, gap: 10 },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
-  modalBody: { fontSize: 15, lineHeight: 20 },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  modalButtonText: { fontSize: 15, fontWeight: '600' },
 });
