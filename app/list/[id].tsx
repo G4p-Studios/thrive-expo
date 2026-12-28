@@ -137,24 +137,19 @@ export default function ListTimelineScreen() {
     }
   };
 
+  // Errors are left to the composer, which shows them with the text still there.
   const handleSubmitPost = async (content: string, submission: ComposeSubmission) => {
-    try {
-      console.log('Submitting reply:', content, 'to post:', replyToPost?.id);
+    console.log('Submitting reply:', content, 'to post:', replyToPost?.id);
 
-      // A quote has no post to reply to; what it quotes is in the submission.
-      await createPost(content, {
-        inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
-        ...submission,
-      });
+    // A quote has no post to reply to; what it quotes is in the submission.
+    await createPost(content, {
+      inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+      ...submission,
+    });
 
-      setComposeVisible(false);
-      setReplyToPost(undefined);
-      setQuotingPost(undefined);
-    } catch (error: any) {
-      console.error('Failed to submit reply:', error);
-      setErrorMessage(error.message || 'Failed to post');
-      setErrorModalVisible(true);
-    }
+    setComposeVisible(false);
+    setReplyToPost(undefined);
+    setQuotingPost(undefined);
   };
 
   const handleReblog = async (postId: string, currentState: boolean) => {

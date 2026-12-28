@@ -1,6 +1,7 @@
 import { get, post } from '../client';
 import { stripHtml } from '../html';
 import type { PostVisibility } from './statuses';
+import type { QuoteApprovalPolicy } from '@/types/mastodon';
 
 /**
  * The server-side posting and reading defaults set in the user's web
@@ -11,6 +12,8 @@ export interface MastodonPreferences {
   defaultVisibility: PostVisibility;
   defaultSensitive: boolean;
   defaultLanguage: string | null;
+  /** Null on servers before Mastodon 4.5. */
+  defaultQuotePolicy: QuoteApprovalPolicy | null;
   /** `default`, `hide_all` or `show_all`. */
   expandMedia: string;
   expandSpoilers: boolean;
@@ -27,6 +30,7 @@ export async function getPreferences(): Promise<MastodonPreferences> {
     defaultVisibility: VALID_VISIBILITIES.includes(visibility) ? visibility : 'public',
     defaultSensitive: !!raw?.['posting:default:sensitive'],
     defaultLanguage: raw?.['posting:default:language'] ?? null,
+    defaultQuotePolicy: raw?.['posting:default:quote_policy'] ?? null,
     expandMedia: raw?.['reading:expand:media'] ?? 'default',
     expandSpoilers: !!raw?.['reading:expand:spoilers'],
   };

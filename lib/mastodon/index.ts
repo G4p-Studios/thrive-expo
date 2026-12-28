@@ -66,6 +66,11 @@ export { useIsPostDeleted } from './deletedPosts';
 // Dates
 export { formatDateTime } from './dates';
 
+// Composer
+export { LANGUAGES, languageName } from './languages';
+export { draftKey, getDraft, saveDraft, deleteDraft, type Draft } from './drafts';
+export { tokenAt, useSuggestions, type Suggestion } from './useSuggestions';
+
 // Spoken labels
 export { joinSpokenParts } from './speech';
 export {
@@ -90,6 +95,7 @@ export * from './endpoints/notificationPolicy';
 export * from './endpoints/scheduledStatuses';
 export * from './endpoints/featuredTags';
 export * from './endpoints/lists';
+export * from './endpoints/emoji';
 export * from './endpoints/collections';
 export * from './endpoints/search';
 export * from './endpoints/media';

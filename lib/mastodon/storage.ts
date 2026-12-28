@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   OAUTH_APPS: 'thrive_oauth_apps',
   ACCOUNT_CACHE: 'thrive_account_cache',
   INSTANCE_CONFIG: 'thrive_instance_config',
+  DRAFTS: 'thrive_drafts',
 } as const;
 
 export interface OAuthCredentials {
@@ -109,6 +110,15 @@ export async function setOAuthApp(instanceUrl: string, credentials: OAuthCredent
 }
 
 // Account cache
+/** Unfinished posts, as JSON. See drafts.ts. */
+export async function getStoredDrafts(): Promise<string | null> {
+  return getItem(STORAGE_KEYS.DRAFTS);
+}
+
+export async function setStoredDrafts(json: string): Promise<void> {
+  await setItem(STORAGE_KEYS.DRAFTS, json);
+}
+
 export async function getAccountCache(): Promise<MastodonAccount | null> {
   const cacheJson = await getItem(STORAGE_KEYS.ACCOUNT_CACHE);
   if (!cacheJson) return null;
@@ -149,6 +159,8 @@ export async function clearAuth(): Promise<void> {
   await removeItem(STORAGE_KEYS.ACCOUNT_CACHE);
   // Limits belong to the instance we just disconnected from.
   await removeItem(STORAGE_KEYS.INSTANCE_CONFIG);
+  // Drafts belong to the account, and are nobody else's business.
+  await removeItem(STORAGE_KEYS.DRAFTS);
   // Note: We keep OAUTH_APPS so user doesn't need to re-register on reconnect
   console.log('[Storage] Auth data cleared');
 }

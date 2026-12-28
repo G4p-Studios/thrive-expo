@@ -154,27 +154,22 @@ export default function HomeScreen() {
     setComposeVisible(true);
   };
 
+  // Errors are left to the composer, which shows them with the text still there.
   const handleSubmitPost = async (content: string, submission: ComposeSubmission) => {
-    try {
-      console.log('Submitting post:', content, replyToPost ? `as reply to ${replyToPost.id}` : '');
+    console.log('Submitting post:', content, replyToPost ? `as reply to ${replyToPost.id}` : '');
 
-      await createPost(content, {
-        inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
-        ...submission,
-      });
-      console.log('Post submitted successfully');
+    await createPost(content, {
+      inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+      ...submission,
+    });
+    console.log('Post submitted successfully');
 
-      setComposeVisible(false);
-      setReplyToPost(undefined);
-      setQuotingPost(undefined);
+    setComposeVisible(false);
+    setReplyToPost(undefined);
+    setQuotingPost(undefined);
 
-      // Refresh timeline
-      loadTimeline();
-    } catch (error: any) {
-      console.error('Failed to submit post:', error);
-      setErrorMessage(error.message || 'Failed to post');
-      setErrorModalVisible(true);
-    }
+    // Refresh timeline
+    loadTimeline();
   };
 
   // Quoting opens the same composer as a reply, but attaches the post

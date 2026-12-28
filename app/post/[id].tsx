@@ -199,29 +199,21 @@ export default function PostDetailScreen() {
     }
   }, [threadItems]);
 
+  // Errors are left to the composer, which shows them with the text still there.
   const handleSubmitPost = async (content: string, submission: ComposeSubmission) => {
-    try {
-      if (editingPost) {
-        await editPost(editingPost.id, content, {
-          mediaIds: submission.mediaIds,
-          sensitive: submission.sensitive,
-          spoilerText: submission.spoilerText,
-        });
-      } else {
-        await createPost(content, {
-          inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
-          ...submission,
-        });
-      }
-      setComposeVisible(false);
-      setReplyToPost(undefined);
-      setQuotingPost(undefined);
-      setEditingPost(undefined);
-      loadThread();
-    } catch (error: any) {
-      setErrorMessage(error.message || 'Failed to post');
-      setErrorModalVisible(true);
+    if (editingPost) {
+      await editPost(editingPost.id, content, submission);
+    } else {
+      await createPost(content, {
+        inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+        ...submission,
+      });
     }
+    setComposeVisible(false);
+    setReplyToPost(undefined);
+    setQuotingPost(undefined);
+    setEditingPost(undefined);
+    loadThread();
   };
 
   const handleReblog = useCallback(async (postId: string, currentState: boolean) => {

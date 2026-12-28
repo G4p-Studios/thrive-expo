@@ -1,3 +1,4 @@
+import { clearCustomEmoji } from './endpoints/emoji';
 import * as Linking from 'expo-linking';
 import { mastodonFetch } from './client';
 import { mapAccount } from './mappers';
@@ -232,6 +233,7 @@ export async function signOut(): Promise<{ revoked: boolean }> {
 
   await clearAuth();
   clearCurrentAccountCache();
+  clearCustomEmoji();
 
   return { revoked };
 }

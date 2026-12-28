@@ -32,7 +32,7 @@ export async function getPostContext(postId: string): Promise<{ ancestors: Masto
 
 export type PostVisibility = 'public' | 'unlisted' | 'private' | 'direct';
 
-interface CreatePostOptions {
+export interface CreatePostOptions {
   inReplyToId?: string;
   mediaIds?: string[];
   visibility?: PostVisibility;
@@ -51,6 +51,45 @@ interface CreatePostOptions {
   quotedStatusId?: string;
   /** Who may quote this post. Defaults to the server's setting. */
   quoteApprovalPolicy?: QuoteApprovalPolicy;
+  /** A poll. Can't be combined with media. */
+  poll?: PollInput;
+  /** Language code. Defaults to the one in the account's preferences. */
+  language?: string;
+}
+
+export interface PollInput {
+  options: string[];
+  multiple: boolean;
+  /** Keep the results hidden until the poll ends. */
+  hideTotals: boolean;
+  /** Seconds from now. */
+  expiresIn: number;
+}
+
+function pollToBody(poll: PollInput): Record<string, unknown> {
+  return {
+    options: poll.options,
+    multiple: poll.multiple,
+    hide_totals: poll.hideTotals,
+    expires_in: poll.expiresIn,
+  };
+}
+
+/** The request for a new post, whether it goes out now or later. */
+export function newPostToBody(status: string, options: CreatePostOptions): Record<string, unknown> {
+  const body: Record<string, unknown> = { status };
+
+  if (options.inReplyToId) body.in_reply_to_id = options.inReplyToId;
+  if (options.mediaIds?.length) body.media_ids = options.mediaIds;
+  if (options.visibility) body.visibility = options.visibility;
+  if (options.sensitive) body.sensitive = options.sensitive;
+  if (options.spoilerText) body.spoiler_text = options.spoilerText;
+  if (options.quotedStatusId) body.quoted_status_id = options.quotedStatusId;
+  if (options.quoteApprovalPolicy) body.quote_approval_policy = options.quoteApprovalPolicy;
+  if (options.poll) body.poll = pollToBody(options.poll);
+  if (options.language) body.language = options.language;
+
+  return body;
 }
 
 /**
@@ -61,32 +100,7 @@ export async function createPost(
   options: CreatePostOptions = {}
 ): Promise<MastodonPost> {
   const instanceUrl = await getInstanceUrl() || '';
-
-  const body: Record<string, unknown> = {
-    status,
-  };
-
-  if (options.inReplyToId) {
-    body.in_reply_to_id = options.inReplyToId;
-  }
-  if (options.mediaIds?.length) {
-    body.media_ids = options.mediaIds;
-  }
-  if (options.visibility) {
-    body.visibility = options.visibility;
-  }
-  if (options.sensitive) {
-    body.sensitive = options.sensitive;
-  }
-  if (options.spoilerText) {
-    body.spoiler_text = options.spoilerText;
-  }
-  if (options.quotedStatusId) {
-    body.quoted_status_id = options.quotedStatusId;
-  }
-  if (options.quoteApprovalPolicy) {
-    body.quote_approval_policy = options.quoteApprovalPolicy;
-  }
+  const body = newPostToBody(status, options);
 
   const headers = options.idempotencyKey
     ? { 'Idempotency-Key': options.idempotencyKey }
@@ -246,6 +260,15 @@ interface EditPostOptions {
   spoilerText?: string;
   /** Changing this does not invalidate quotes already accepted. */
   quoteApprovalPolicy?: QuoteApprovalPolicy;
+  /**
+   * The post's poll. **Always send it if the post has one:** Mastodon takes its
+   * absence to mean the poll should be deleted, votes and all. The votes are kept
+   * as long as the options and `multiple` are the same as before.
+   */
+  poll?: PollInput;
+  language?: string;
+  /** New descriptions for media already on the post. */
+  mediaDescriptions?: { id: string; description: string }[];
 }
 
 /**
@@ -264,6 +287,15 @@ export async function editPost(
   }
   if (options.sensitive !== undefined) {
     body.sensitive = options.sensitive;
+  }
+  if (options.poll) {
+    body.poll = pollToBody(options.poll);
+  }
+  if (options.language) {
+    body.language = options.language;
+  }
+  if (options.mediaDescriptions?.length) {
+    body.media_attributes = options.mediaDescriptions;
   }
   // Sent even when empty so clearing a content warning actually removes it.
   if (options.spoilerText !== undefined) {

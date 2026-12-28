@@ -144,14 +144,11 @@ export default function MessagesScreen() {
     }
   }, []);
 
+  // Errors are left to the composer, which shows them with the text still there.
   const handleSubmitPost = async (content: string, submission: ComposeSubmission) => {
-    try {
-      await createPost(content, submission);
-      setComposeVisible(false);
-      loadConversations();
-    } catch (error: any) {
-      setErrorMessage(error.message || 'Could not send that message');
-    }
+    await createPost(content, submission);
+    setComposeVisible(false);
+    loadConversations();
   };
 
   return (

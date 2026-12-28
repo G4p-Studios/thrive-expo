@@ -1,7 +1,7 @@
 import { get, post, put, del, getPaginated, type PageCursor } from '../client';
 import { mapMediaAttachment } from '../mappers';
-import type { MastodonMediaAttachment, QuoteApprovalPolicy } from '@/types/mastodon';
-import type { PostVisibility } from './statuses';
+import type { MastodonMediaAttachment } from '@/types/mastodon';
+import { newPostToBody, type CreatePostOptions, type PostVisibility } from './statuses';
 
 /**
  * A post the server is holding until its publication time.
@@ -54,17 +54,6 @@ export function isScheduleTimeValid(scheduledAt: Date, now: number): boolean {
   return scheduledAt.getTime() - now >= MIN_SCHEDULE_LEAD_MS;
 }
 
-export interface SchedulePostOptions {
-  inReplyToId?: string;
-  mediaIds?: string[];
-  visibility?: PostVisibility;
-  sensitive?: boolean;
-  spoilerText?: string;
-  idempotencyKey?: string;
-  quotedStatusId?: string;
-  quoteApprovalPolicy?: QuoteApprovalPolicy;
-}
-
 /**
  * Schedule a post for later.
  *
@@ -76,20 +65,9 @@ export interface SchedulePostOptions {
 export async function schedulePost(
   status: string,
   scheduledAt: Date,
-  options: SchedulePostOptions = {}
+  options: CreatePostOptions = {}
 ): Promise<ScheduledStatus> {
-  const body: Record<string, unknown> = {
-    status,
-    scheduled_at: scheduledAt.toISOString(),
-  };
-
-  if (options.inReplyToId) body.in_reply_to_id = options.inReplyToId;
-  if (options.mediaIds?.length) body.media_ids = options.mediaIds;
-  if (options.visibility) body.visibility = options.visibility;
-  if (options.sensitive) body.sensitive = options.sensitive;
-  if (options.spoilerText) body.spoiler_text = options.spoilerText;
-  if (options.quotedStatusId) body.quoted_status_id = options.quotedStatusId;
-  if (options.quoteApprovalPolicy) body.quote_approval_policy = options.quoteApprovalPolicy;
+  const body = { ...newPostToBody(status, options), scheduled_at: scheduledAt.toISOString() };
 
   const headers = options.idempotencyKey
     ? { 'Idempotency-Key': options.idempotencyKey }
