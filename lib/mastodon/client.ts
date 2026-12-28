@@ -299,8 +299,8 @@ export async function post<T>(
 /**
  * Make an authenticated DELETE request
  */
-export async function del<T>(endpoint: string): Promise<T> {
-  return authenticatedFetch<T>(endpoint, { method: 'DELETE' });
+export async function del<T>(endpoint: string, params?: QueryParams): Promise<T> {
+  return authenticatedFetch<T>(endpoint, { method: 'DELETE', params });
 }
 
 /**

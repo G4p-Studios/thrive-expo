@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Stack, useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import {
   View,
   Text,
@@ -36,7 +36,7 @@ export default function ListTimelineScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const listId = params.id as string;
-  const listTitle = params.title as string || 'List';
+  const listTitle = params.title as string || 'Custom Feed';
   
   const [posts, setPosts] = useState<MastodonPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,6 +83,42 @@ export default function ListTimelineScreen() {
     }
   }, [listId]);
 
+  // Changing who is in the feed changes its posts, so load them again on return.
+  const accountsOpenedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!accountsOpenedRef.current) return;
+      accountsOpenedRef.current = false;
+      loadTimeline();
+    }, [loadTimeline])
+  );
+
+  const handleOpenAccounts = useCallback(() => {
+    accountsOpenedRef.current = true;
+    router.push(`/list-accounts/${listId}?title=${encodeURIComponent(listTitle)}` as any);
+  }, [router, listId, listTitle]);
+
+  const headerRight = useCallback(
+    () => (
+      <TouchableOpacity
+        onPress={handleOpenAccounts}
+        style={styles.headerButton}
+        accessible={true}
+        accessibilityRole="button"
+        accessibilityLabel="Accounts in this feed"
+        accessibilityHint="Double tap to add or remove accounts"
+      >
+        <IconSymbol
+          ios_icon_name="person.2"
+          android_material_icon_name="people"
+          size={24}
+          color={theme.primary}
+        />
+      </TouchableOpacity>
+    ),
+    [handleOpenAccounts, theme.primary]
+  );
+
   // Quoting opens the same composer as a reply, but attaches the post
   // instead of answering it.
   const handleQuote = useCallback((post: MastodonPost) => {
@@ -105,13 +141,15 @@ export default function ListTimelineScreen() {
     try {
       console.log('Submitting reply:', content, 'to post:', replyToPost?.id);
 
-      if (replyToPost) {
-        await createPost(content, { inReplyToId: getReplyTarget(replyToPost).id, ...submission });
-        console.log('Reply submitted successfully');
-      }
+      // A quote has no post to reply to; what it quotes is in the submission.
+      await createPost(content, {
+        inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+        ...submission,
+      });
 
       setComposeVisible(false);
       setReplyToPost(undefined);
+      setQuotingPost(undefined);
     } catch (error: any) {
       console.error('Failed to submit reply:', error);
       setErrorMessage(error.message || 'Failed to post');
@@ -245,6 +283,7 @@ export default function ListTimelineScreen() {
           title: listTitle,
           headerShown: true,
           headerBackTitle: 'Back',
+          headerRight,
         }}
       />
 
@@ -282,8 +321,17 @@ export default function ListTimelineScreen() {
               style={{ marginBottom: 16 }}
             />
             <Text style={[styles.emptyText, { color: theme.text }]}>
-              No posts in this list yet. Add accounts to this list to see their posts here!
+              No posts in this feed yet. Add accounts to see their posts here.
             </Text>
+            <TouchableOpacity
+              style={[styles.modalButton, { backgroundColor: theme.primary }]}
+              onPress={handleOpenAccounts}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Add accounts"
+            >
+              <Text style={styles.modalButtonText}>Add accounts</Text>
+            </TouchableOpacity>
           </View>
         }
         contentContainerStyle={posts.length === 0 ? styles.emptyListContent : undefined}
@@ -341,6 +389,9 @@ export default function ListTimelineScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerButton: {
+    padding: 8,
   },
   centerContainer: {
     flex: 1,

@@ -124,8 +124,8 @@ export default function ListsScreen() {
           onPress={() => handleViewList(item.id, item.title)}
           accessible={true}
           accessibilityRole="button"
-          accessibilityLabel={`View list: ${listTitle}`}
-          accessibilityHint="Double tap to view posts in this list"
+          accessibilityLabel={listTitle}
+          accessibilityHint="Double tap to view posts in this custom feed"
         >
           <IconSymbol
             ios_icon_name="list.bullet"

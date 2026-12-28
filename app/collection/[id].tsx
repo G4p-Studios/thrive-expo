@@ -12,8 +12,8 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
 import AccountList from '@/components/AccountList';
+import AddAccountsModal from '@/components/AddAccountsModal';
 import ActionSheet, { type ActionSheetItem } from '@/components/ActionSheet';
-import AddToCollectionModal from '@/components/AddToCollectionModal';
 import CollectionForm from '@/components/CollectionForm';
 import { countAccounts } from '@/components/CollectionRow';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -370,10 +370,14 @@ export default function CollectionScreen() {
       )}
 
       {adding && (
-        <AddToCollectionModal
+        <AddAccountsModal
           memberIds={new Set(members.map(m => m.id))}
           onAdd={handleAdd}
           onClose={() => setAdding(false)}
+          // Unknown on servers that don't say, in which case let the server decide.
+          isAllowed={account => account.canBeFeatured !== false}
+          note="People choose whether they can be added to collections. They are told when you add them."
+          emptyBody="Try their full handle, such as @name@server."
         />
       )}
 

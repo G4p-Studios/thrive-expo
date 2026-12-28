@@ -16,15 +16,31 @@ import AccountList from '@/components/AccountList';
 import { search } from '@/lib/mastodon';
 import type { MastodonAccount } from '@/types/mastodon';
 
-interface AddToCollectionModalProps {
-  /** Accounts already in the collection. */
+interface AddAccountsModalProps {
+  /** Accounts already added. */
   memberIds: Set<string>;
   onAdd: (account: MastodonAccount) => Promise<void>;
   onClose: () => void;
+  /** Search only the accounts you follow. */
+  onlyFollowing?: boolean;
+  /** Whether an account may be added at all. */
+  isAllowed?: (account: MastodonAccount) => boolean;
+  /** What to know before adding somebody. */
+  note: string;
+  /** What to try when nobody is found. */
+  emptyBody: string;
 }
 
-/** Search for accounts and add them to a collection. Mount it to open it. */
-export default function AddToCollectionModal({ memberIds, onAdd, onClose }: AddToCollectionModalProps) {
+/** Search for accounts and add them to something. Mount it to open it. */
+export default function AddAccountsModal({
+  memberIds,
+  onAdd,
+  onClose,
+  onlyFollowing,
+  isAllowed,
+  note,
+  emptyBody,
+}: AddAccountsModalProps) {
   const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
   const insets = useSafeAreaInsets();
 
@@ -46,7 +62,10 @@ export default function AddToCollectionModal({ memberIds, onAdd, onClose }: AddT
     setSearching(true);
     setError('');
     try {
-      const { accounts } = await search(trimmed, { type: 'accounts' });
+      const { accounts } = await search(trimmed, {
+        type: 'accounts',
+        following: onlyFollowing,
+      });
       setResults(accounts);
       AccessibilityInfo.announceForAccessibility(
         accounts.length === 1 ? '1 result' : `${accounts.length} results`
@@ -73,8 +92,7 @@ export default function AddToCollectionModal({ memberIds, onAdd, onClose }: AddT
 
   const renderAction = (account: MastodonAccount) => {
     const added = memberIds.has(account.id);
-    // Unknown on servers that don't say, in which case let the server decide.
-    const allowed = account.canBeFeatured !== false;
+    const allowed = isAllowed ? isAllowed(account) : true;
 
     if (added || !allowed) {
       return (
@@ -150,7 +168,7 @@ export default function AddToCollectionModal({ memberIds, onAdd, onClose }: AddT
         </View>
 
         <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          People choose whether they can be added to collections. They are told when you add them.
+          {note}
         </Text>
         {error ? <Text style={[styles.hint, { color: theme.error }]}>{error}</Text> : null}
 
@@ -159,7 +177,7 @@ export default function AddToCollectionModal({ memberIds, onAdd, onClose }: AddT
             accounts={results ?? []}
             loading={searching}
             emptyTitle="Nobody found"
-            emptyBody="Try their full handle, such as @name@server."
+            emptyBody={emptyBody}
             renderActions={renderAction}
             onOpenAccount={onClose}
           />

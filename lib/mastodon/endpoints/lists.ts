@@ -35,21 +35,19 @@ export async function deleteList(listId: string): Promise<void> {
 }
 
 /**
- * Get accounts in a list
+ * Get every account in a list
  */
-export async function getListAccounts(listId: string, maxId?: string): Promise<{ accounts: MastodonAccount[]; nextMaxId: string | null }> {
+export async function getListAccounts(listId: string): Promise<MastodonAccount[]> {
   const instanceUrl = await getInstanceUrl() || '';
   const raw = await get<any[]>(`/api/v1/lists/${encodeURIComponent(listId)}/accounts`, {
-    max_id: maxId,
-    limit: '40',
+    // Means "all of them", without pages.
+    limit: '0',
   });
-  const accounts = raw.map((a) => mapAccount(a, instanceUrl));
-  const nextMaxId = accounts.length > 0 ? accounts[accounts.length - 1].id : null;
-  return { accounts, nextMaxId };
+  return raw.map((a) => mapAccount(a, instanceUrl));
 }
 
 /**
- * Add accounts to a list
+ * Add accounts to a list. You have to be following them.
  */
 export async function addAccountsToList(listId: string, accountIds: string[]): Promise<void> {
   await post<any>(`/api/v1/lists/${encodeURIComponent(listId)}/accounts`, {
@@ -61,5 +59,7 @@ export async function addAccountsToList(listId: string, accountIds: string[]): P
  * Remove accounts from a list
  */
 export async function removeAccountsFromList(listId: string, accountIds: string[]): Promise<void> {
-  await del(`/api/v1/lists/${encodeURIComponent(listId)}/accounts`);
+  await del(`/api/v1/lists/${encodeURIComponent(listId)}/accounts`, {
+    account_ids: accountIds,
+  });
 }
