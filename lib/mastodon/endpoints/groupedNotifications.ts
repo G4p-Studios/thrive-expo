@@ -1,4 +1,11 @@
-import { get, post, getPaginated, MastodonAPIError, type PageCursor } from '../client';
+import {
+  get,
+  post,
+  getPaginated,
+  MastodonAPIError,
+  type PageCursor,
+  type QueryParams,
+} from '../client';
 import { mapAccount, mapPost } from '../mappers';
 import { getInstanceUrl } from '../storage';
 import type {
@@ -54,23 +61,13 @@ export interface GroupedNotificationOptions extends NotificationFilter {
 
 const DEFAULT_GROUPED_TYPES = ['favourite', 'reblog', 'follow'];
 
-function filterToParams(
-  options: GroupedNotificationOptions
-): Record<string, string | undefined> {
-  const params: Record<string, string | undefined> = {};
-
-  options.types?.forEach((type, index) => {
-    params[`types[${index}]`] = type;
-  });
-  options.excludeTypes?.forEach((type, index) => {
-    params[`exclude_types[${index}]`] = type;
-  });
-  (options.groupedTypes ?? DEFAULT_GROUPED_TYPES).forEach((type, index) => {
-    params[`grouped_types[${index}]`] = type;
-  });
-  if (options.accountId) params.account_id = options.accountId;
-
-  return params;
+function filterToParams(options: GroupedNotificationOptions): QueryParams {
+  return {
+    types: options.types,
+    exclude_types: options.excludeTypes,
+    grouped_types: options.groupedTypes ?? DEFAULT_GROUPED_TYPES,
+    account_id: options.accountId,
+  };
 }
 
 /**

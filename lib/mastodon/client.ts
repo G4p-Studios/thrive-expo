@@ -38,6 +38,10 @@ export class MastodonAPIError extends Error {
       if (typeof parsed?.error === 'string' && parsed.error.trim()) {
         return parsed.error;
       }
+      // Newer endpoints put the message one level down, beside per-field details.
+      if (typeof parsed?.error?.error === 'string' && parsed.error.error.trim()) {
+        return parsed.error.error;
+      }
     } catch {
       // Not JSON; fall through.
     }
@@ -58,9 +62,17 @@ export class NotAuthenticatedError extends Error {
   }
 }
 
+/**
+ * Query parameters. A list is sent as `key[]=a&key[]=b`.
+ *
+ * Never number the entries (`key[0]=a`): Mastodon reads that as an object, not
+ * a list, and answers with a 500 or quietly ignores it.
+ */
+export type QueryParams = Record<string, string | string[] | undefined>;
+
 interface FetchOptions extends Omit<RequestInit, 'body'> {
   body?: Record<string, unknown>;
-  params?: Record<string, string | undefined>;
+  params?: QueryParams;
 }
 
 /**
@@ -131,6 +143,9 @@ export function parseLinkHeader(header: string | null | undefined): {
       if (!pair) continue;
       const eq = pair.indexOf('=');
       const key = decodeURIComponent(eq === -1 ? pair : pair.slice(0, eq));
+      // A cursor holds one value per key, so it can't carry a list. Callers send
+      // their own filters with every page anyway.
+      if (key.endsWith('[]')) continue;
       params[key] = eq === -1 ? '' : decodeURIComponent(pair.slice(eq + 1));
     }
 
@@ -145,7 +160,7 @@ export function parseLinkHeader(header: string | null | undefined): {
  */
 export async function getPaginated<T>(
   endpoint: string,
-  params?: Record<string, string | undefined>
+  params?: QueryParams
 ): Promise<PaginatedResult<T>> {
   const [instanceUrl, accessToken] = await Promise.all([
     getInstanceUrl(),
@@ -195,7 +210,9 @@ export async function mastodonFetchRaw<T>(
   if (params) {
     const searchParams = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) {
+      if (Array.isArray(value)) {
+        for (const entry of value) searchParams.append(`${key}[]`, entry);
+      } else if (value !== undefined) {
         searchParams.append(key, value);
       }
     }
@@ -251,7 +268,9 @@ export async function mastodonFetchRaw<T>(
     return { data: {} as T, headers: response.headers };
   }
 
-  const data = await response.json();
+  // Some deletions answer 200 with nothing in it, which isn't valid JSON.
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : {};
   console.log(`[Mastodon] ${endpoint} OK`);
   return { data, headers: response.headers };
 }
@@ -261,7 +280,7 @@ export async function mastodonFetchRaw<T>(
  */
 export async function get<T>(
   endpoint: string,
-  params?: Record<string, string | undefined>
+  params?: QueryParams
 ): Promise<T> {
   return authenticatedFetch<T>(endpoint, { method: 'GET', params });
 }

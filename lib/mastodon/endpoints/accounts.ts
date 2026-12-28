@@ -206,11 +206,7 @@ export async function getFollowing(accountId: string, maxId?: string): Promise<P
  * Get relationships with one or more accounts
  */
 export async function getRelationships(accountIds: string[]): Promise<MastodonRelationship[]> {
-  const params: Record<string, string> = {};
-  accountIds.forEach((id, index) => {
-    params[`id[${index}]`] = id;
-  });
-  const raw = await get<any[]>('/api/v1/accounts/relationships', params);
+  const raw = await get<any[]>('/api/v1/accounts/relationships', { id: accountIds });
   return raw.map(mapRelationship);
 }
 

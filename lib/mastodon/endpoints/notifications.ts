@@ -1,4 +1,4 @@
-import { get, post, getPaginated, type PageCursor } from '../client';
+import { get, post, getPaginated, type PageCursor, type QueryParams } from '../client';
 import { mapNotification } from '../mappers';
 import { getInstanceUrl } from '../storage';
 import type { MastodonNotification } from '@/types/mastodon';
@@ -20,22 +20,12 @@ export interface NotificationFilter {
   accountId?: string;
 }
 
-/**
- * Turn a filter into repeated bracketed query parameters, which is how Rails
- * expects arrays in a query string.
- */
-function filterToParams(filter: NotificationFilter): Record<string, string | undefined> {
-  const params: Record<string, string | undefined> = {};
-
-  filter.types?.forEach((type, index) => {
-    params[`types[${index}]`] = type;
-  });
-  filter.excludeTypes?.forEach((type, index) => {
-    params[`exclude_types[${index}]`] = type;
-  });
-  if (filter.accountId) params.account_id = filter.accountId;
-
-  return params;
+function filterToParams(filter: NotificationFilter): QueryParams {
+  return {
+    types: filter.types,
+    exclude_types: filter.excludeTypes,
+    account_id: filter.accountId,
+  };
 }
 
 /**

@@ -28,12 +28,7 @@ function mapMarker(raw: any): MastodonMarker | undefined {
 export async function getMarkers(
   timelines: MarkerTimeline[] = ['home', 'notifications']
 ): Promise<MastodonMarkers> {
-  const params: Record<string, string> = {};
-  timelines.forEach((timeline, index) => {
-    params[`timeline[${index}]`] = timeline;
-  });
-
-  const raw = await get<any>('/api/v1/markers', params);
+  const raw = await get<any>('/api/v1/markers', { timeline: timelines });
 
   return {
     home: mapMarker(raw?.home),
