@@ -24,6 +24,8 @@ import {
   getAccountCache,
   editPost,
   deletePost,
+  pinPost,
+  unpinPost,
   translatePost,
   getPost,
   getPostContext,
@@ -158,6 +160,19 @@ export default function PostDetailScreen() {
       setErrorModalVisible(true);
     } finally {
       setDeleteBusy(false);
+    }
+  };
+
+  const handleTogglePin = async (post: MastodonPost) => {
+    try {
+      const updated = post.pinned ? await unpinPost(post.id) : await pinPost(post.id);
+      updatePost(post.id, p => ({ ...p, pinned: updated.pinned ?? !post.pinned }));
+      AccessibilityInfo.announceForAccessibility(
+        post.pinned ? 'Unpinned from your profile' : 'Pinned to your profile'
+      );
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Could not change the pin');
+      setErrorModalVisible(true);
     }
   };
 
@@ -306,7 +321,7 @@ export default function PostDetailScreen() {
               accessibilityLabel="More actions"
               accessibilityHint={
                 canEdit
-                  ? 'Double tap for options including editing or deleting this post'
+                  ? 'Double tap for options including editing, pinning or deleting this post'
                   : 'Double tap for options including reporting this post'
               }
             >
@@ -345,6 +360,55 @@ export default function PostDetailScreen() {
                 onPress: () => handleTranslate(menuPost.id),
               },
             ]),
+        ...(menuPost.favouritesCount > 0
+          ? [
+              {
+                key: 'liked-by',
+                label: 'Who liked this',
+                ios: 'heart',
+                android: 'favorite-border',
+                onPress: () => router.push(`/accounts/liked-by?id=${menuPost.id}` as any),
+              },
+            ]
+          : []),
+        ...(menuPost.reblogsCount > 0
+          ? [
+              {
+                key: 'boosted-by',
+                label: 'Who boosted this',
+                ios: 'arrow.2.squarepath',
+                android: 'repeat',
+                onPress: () => router.push(`/accounts/boosted-by?id=${menuPost.id}` as any),
+              },
+            ]
+          : []),
+        ...(menuPost.editedAt
+          ? [
+              {
+                key: 'history',
+                label: 'Edit history',
+                hint: 'See what this post used to say',
+                ios: 'clock.arrow.circlepath',
+                android: 'history',
+                onPress: () => router.push(`/post-history/${menuPost.id}` as any),
+              },
+            ]
+          : []),
+        // Mastodon only pins posts that anyone, or all your followers, can see.
+        ...(menuIsOwn && menuPost.visibility !== 'direct'
+          ? [
+              {
+                key: 'pin',
+                label: menuPost.pinned ? 'Unpin from profile' : 'Pin to profile',
+                hint: menuPost.pinned
+                  ? 'Take this post off the top of your profile'
+                  : 'Keep this post at the top of your profile',
+                ios: menuPost.pinned ? 'pin.slash' : 'pin',
+                android: 'push-pin',
+                onPress: () => handleTogglePin(menuPost),
+              },
+            ]
+          : []),
         ...(menuIsOwn
           ? [
               {

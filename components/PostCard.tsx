@@ -368,9 +368,11 @@ function PostCard({ post, onReply, onReblog, onFavourite, onBookmark, onPress, o
     if (reblogged) states.push('boosted');
     if (bookmarked) states.push('saved');
     if (states.length > 0) parts.push(`You have ${states.join(', ')} this post`);
+    // Only in an opened post, where the history is a step away.
+    if (readHandles && actualPost.editedAt) parts.push('Edited');
 
     return joinSpokenParts(parts);
-  }, [isBoost, boosterDisplayName, displayName, timeAgo, displayContent, actualPost.mediaAttachments, repliesCount, reblogsCount, favouritesCount, favourited, reblogged, bookmarked, hasContentWarning, spoilerText, bodyHidden, mediaHidden, poll, pollShowsResults, pollExpired, pollSelection, pollTotalVotes, actualPost.account.acct, warnFilter, actualPost.emojis, card, translation, quoteLabel, readHandles]);
+  }, [isBoost, boosterDisplayName, displayName, timeAgo, displayContent, actualPost.mediaAttachments, repliesCount, reblogsCount, favouritesCount, favourited, reblogged, bookmarked, hasContentWarning, spoilerText, bodyHidden, mediaHidden, poll, pollShowsResults, pollExpired, pollSelection, pollTotalVotes, actualPost.account.acct, warnFilter, actualPost.emojis, card, translation, quoteLabel, readHandles, actualPost.editedAt]);
 
   // Accessibility actions with dynamic labels
   const accessibilityActions = useMemo(() => {
