@@ -12,6 +12,7 @@
       "distribution": "internal",
       "autoIncrement": true,
       "channel": "preview",
+      "uploadSourceMaps": true,
       "android": {
         "buildType": "apk"
       },
@@ -27,7 +28,8 @@
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "uploadSourceMaps": true
     }
   },
   "cli": {

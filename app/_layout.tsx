@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import { ObserveRoot } from "expo-observe";
 import { useColorScheme } from "react-native";
 // Theming comes from expo-router since SDK 56; @react-navigation/native is no
 // longer compatible and breaks the production bundle.
@@ -14,7 +15,7 @@ import { useNotifications } from "@/lib/notifications/useNotifications";
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
@@ -52,3 +53,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default ObserveRoot.wrap(RootLayout);
