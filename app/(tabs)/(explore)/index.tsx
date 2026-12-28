@@ -164,13 +164,15 @@ export default function ExploreScreen() {
     try {
       console.log('Submitting reply:', content, 'to post:', replyToPost?.id);
 
-      if (replyToPost) {
-        await createPost(content, { inReplyToId: getReplyTarget(replyToPost).id, ...submission });
-        console.log('Reply submitted successfully');
-      }
+      // A quote has no post to reply to; what it quotes is in the submission.
+      await createPost(content, {
+        inReplyToId: replyToPost ? getReplyTarget(replyToPost).id : undefined,
+        ...submission,
+      });
 
       setComposeVisible(false);
       setReplyToPost(undefined);
+      setQuotingPost(undefined);
     } catch (error: any) {
       console.error('Failed to submit reply:', error);
       setErrorMessage(error.message || 'Failed to post');

@@ -155,6 +155,7 @@ export default function HomeScreen() {
 
       setComposeVisible(false);
       setReplyToPost(undefined);
+      setQuotingPost(undefined);
 
       loadTimeline();
     } catch (error: any) {

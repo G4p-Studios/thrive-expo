@@ -166,6 +166,7 @@ export default function HomeScreen() {
 
       setComposeVisible(false);
       setReplyToPost(undefined);
+      setQuotingPost(undefined);
 
       // Refresh timeline
       loadTimeline();
