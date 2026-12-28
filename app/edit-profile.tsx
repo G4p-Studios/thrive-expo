@@ -253,7 +253,7 @@ export default function EditProfileScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} automaticallyAdjustKeyboardInsets>
         {/* Header Image */}
         <TouchableOpacity
           onPress={() => showImagePicker('header')}

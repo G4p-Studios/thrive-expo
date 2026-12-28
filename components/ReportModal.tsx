@@ -7,7 +7,6 @@ import {
   TextInput,
   TouchableOpacity,
   useColorScheme,
-  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   ScrollView,
@@ -15,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   createReport,
@@ -158,8 +158,8 @@ export default function ReportModal({ visible, onClose, account, post, collectio
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardSafeView
+        androidBehavior="height"
         style={[
           styles.container,
           {
@@ -431,7 +431,7 @@ export default function ReportModal({ visible, onClose, account, post, collectio
             ) : null}
           </ScrollView>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     </Modal>
   );
 }

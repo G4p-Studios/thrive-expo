@@ -9,11 +9,10 @@ import {
   useColorScheme,
   ActivityIndicator,
   Modal,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   getFilter,
@@ -192,8 +191,7 @@ export default function FilterEditorScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <KeyboardSafeView
       style={[styles.container, { backgroundColor: theme.background }]}
     >
       <Stack.Screen
@@ -538,7 +536,7 @@ export default function FilterEditorScreen() {
           </View>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </KeyboardSafeView>
   );
 }
 

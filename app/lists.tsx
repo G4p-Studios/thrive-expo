@@ -15,6 +15,7 @@ import {
   TextInput,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import { getLists, createList, deleteList } from '@/lib/mastodon';
 import { MastodonList } from '@/types/mastodon';
@@ -240,7 +241,7 @@ export default function ListsScreen() {
         animationType="fade"
         onRequestClose={() => setCreateModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardSafeView style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>
               Create New Custom Feed
@@ -284,7 +285,7 @@ export default function ListsScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardSafeView>
       </Modal>
 
       {/* Delete Confirmation Modal */}

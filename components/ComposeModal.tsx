@@ -9,7 +9,6 @@ import {
   TextInput,
   TouchableOpacity,
   useColorScheme,
-  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Image,
@@ -20,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { IconSymbol } from '@/components/IconSymbol';
 import {
   uploadMedia,
@@ -787,8 +787,8 @@ export default function ComposeModal({
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardSafeView
+        androidBehavior="height"
         style={[styles.container, { backgroundColor: theme.background, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? insets.top) : 0 }]}
         onAccessibilityEscape={handleClose}
       >
@@ -1274,7 +1274,7 @@ export default function ComposeModal({
             {charactersRemaining}
           </Text>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       <AudioRecorder
         visible={audioRecorderVisible}
@@ -1347,8 +1347,8 @@ export default function ComposeModal({
         presentationStyle="pageSheet"
         onRequestClose={() => setAltTargetIndex(null)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        <KeyboardSafeView
+          androidBehavior="height"
           style={[
             styles.container,
             {
@@ -1419,7 +1419,7 @@ export default function ComposeModal({
               </View>
             ) : null}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardSafeView>
       </Modal>
     </Modal>
   );

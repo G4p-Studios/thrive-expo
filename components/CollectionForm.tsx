@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   StyleSheet,
   Switch,
   Text,
@@ -14,6 +12,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import {
   COLLECTION_DESCRIPTION_MAX_LENGTH,
   COLLECTION_NAME_MAX_LENGTH,
@@ -64,9 +63,8 @@ export default function CollectionForm({ collection, onSubmit, onClose }: Collec
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
+      <KeyboardSafeView
         style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
@@ -153,7 +151,7 @@ export default function CollectionForm({ collection, onSubmit, onClose }: Collec
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     </Modal>
   );
 }

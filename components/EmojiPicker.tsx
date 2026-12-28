@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { getCustomEmoji } from '@/lib/mastodon';
 import type { MastodonEmoji } from '@/types/mastodon';
 
@@ -52,7 +53,7 @@ export default function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <KeyboardSafeView style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
             Custom emoji
@@ -109,7 +110,7 @@ export default function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
             }
           />
         )}
-      </View>
+      </KeyboardSafeView>
     </Modal>
   );
 }

@@ -10,7 +10,6 @@ import {
   TouchableOpacity,
   useColorScheme,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Modal,
@@ -20,6 +19,7 @@ import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { registerApp, exchangeCode, normalizeInstanceUrl, getRedirectUri } from '@/lib/mastodon';
 import { IconSymbol } from '@/components/IconSymbol';
 
@@ -215,9 +215,9 @@ export default function ConnectMastodonScreen() {
   }, [router]);
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardSafeView
       style={[styles.container, { backgroundColor: bgColor }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      androidBehavior="height"
     >
       <Stack.Screen
         options={{
@@ -351,7 +351,7 @@ export default function ConnectMastodonScreen() {
           </View>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </KeyboardSafeView>
   );
 }
 

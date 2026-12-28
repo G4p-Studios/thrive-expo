@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/styles/commonStyles';
+import KeyboardSafeView from '@/components/KeyboardSafeView';
 import AccountList from '@/components/AccountList';
 import { search } from '@/lib/mastodon';
 import type { MastodonAccount } from '@/types/mastodon';
@@ -122,7 +123,7 @@ export default function AddAccountsModal({
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <KeyboardSafeView style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
             Add accounts
@@ -182,7 +183,7 @@ export default function AddAccountsModal({
             onOpenAccount={onClose}
           />
         ) : null}
-      </View>
+      </KeyboardSafeView>
     </Modal>
   );
 }
