@@ -91,5 +91,6 @@
   "resolutions": {
     "@expo/prebuild-config": "latest"
   },
+  "license": "MIT",
   "private": true
 }
